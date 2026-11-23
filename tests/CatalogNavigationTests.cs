@@ -29,6 +29,7 @@ namespace AtelierPC
                 Check(cardCount() == 14, "Les quatorze outils peuvent être ouverts depuis le catalogue initial");
                 Check(AutomationProperties.GetName(FindAction(cards, "Ouvrir le diagnostic")) == "Diagnostic des périphériques",
                     "Le nom accessible d’une carte reprend son titre visible");
+                CheckCatalogDiscovery(window);
                 foreach (var group in new[] {
                     new { Filter = "CatalogHardware", Count = 2, Tool = "Ouvrir la carte USB" },
                     new { Filter = "CatalogNetwork", Count = 3, Tool = "Ouvrir le dépannage réseau" },
@@ -56,7 +57,13 @@ namespace AtelierPC
                 var youtube = (FrameworkElement)window.FindName("YoutubeView");
                 Check(youtube.IsVisible && !((FrameworkElement)window.FindName("VideoView")).IsVisible,
                     "La carte YouTube ouvre sa page dédiée");
+                var fileMenu = (ToggleButton)window.FindName("MenuFamilyFichiers");
+                fileMenu.IsChecked = false;
+                Check(AutomationProperties.GetItemStatus(fileMenu) == "Contient la page actuelle"
+                    && !((Button)window.FindName("YoutubeNav")).IsVisible, "La famille repliée signale l’outil actif");
                 click("BackNav");
+                Check(string.IsNullOrEmpty(AutomationProperties.GetItemStatus(fileMenu)),
+                    "Revenir au catalogue retire le repère de la famille précédente");
                 OpenFilesToolFromMenu(window, "YoutubeNav");
                 Check(youtube.IsVisible, "Le menu Fichiers ouvre la même page YouTube");
                 click("BackNav");
@@ -71,7 +78,6 @@ namespace AtelierPC
                 Check(sidebar.IsVisible && ((Button)window.FindName("HomeNav")).IsVisible,
                     "Le bouton Menu révèle les destinations en fenêtre étroite");
                 var hardwareMenu = (ToggleButton)window.FindName("MenuFamilyMateriel");
-                var fileMenu = (ToggleButton)window.FindName("MenuFamilyFichiers");
                 hardwareMenu.IsChecked = true;
                 fileMenu.IsChecked = true;
                 Check(hardwareMenu.IsChecked == false && ((Button)window.FindName("ImageNav")).IsVisible
@@ -83,6 +89,23 @@ namespace AtelierPC
                     Environment.TickCount, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
                 window.RaiseEvent(escape);
                 Check(escape.Handled && !sidebar.IsVisible, "Échap ferme le menu compact au clavier");
+
+                click("MenuToggle");
+                click("DuplicateNav");
+                click("MenuToggle");
+                UpdateNavigationLayout(window);
+                var menuScroll = (ScrollViewer)window.FindName("MenuScroll");
+                var lastTool = (Button)window.FindName("DuplicateNav");
+                var toolTop = lastTool.TranslatePoint(new Point(), menuScroll).Y;
+                Check(toolTop >= -1 && toolTop + lastTool.ActualHeight <= menuScroll.ViewportHeight + 1,
+                    "Rouvrir un petit menu amène le dernier outil sélectionné dans la zone visible");
+                menuScroll.ScrollToEnd();
+                UpdateNavigationLayout(window);
+                var guide = (Button)window.FindName("HelpNav");
+                Check(guide.TranslatePoint(new Point(0, guide.ActualHeight), menuScroll).Y <= menuScroll.ViewportHeight + 1,
+                    "Le guide reste atteignable sous les outils en petite fenêtre");
+                click("MenuClose");
+                click("BackNav");
 
                 search.Text = "convertir";
                 var video = FindAction(cards, "Convertir une vidéo");
@@ -134,6 +157,52 @@ namespace AtelierPC
                 Check(catalog.IsVisible, "Choisir deux fois la même page ne duplique pas l’historique");
             }
             finally { window.Close(); }
+        }
+
+        static void CheckCatalogDiscovery(Window window)
+        {
+            var search = (TextBox)window.FindName("CatalogSearch");
+            var grid = (UniformGrid)window.FindName("CatalogGrid");
+            var count = (TextBlock)window.FindName("CatalogCount");
+            var open = (Button)window.FindName("CatalogOpenFirst");
+            var back = (Button)window.FindName("BackNav");
+            var catalog = (FrameworkElement)window.FindName("OtherPage");
+            double width = catalog.ActualWidth;
+
+            ClickVisible((Button)window.FindName("CatalogGuided"));
+            Check(((FrameworkElement)window.FindName("StartView")).IsVisible, "L’accueil ouvre le dépannage guidé");
+            ClickVisible(back);
+            ((RadioButton)window.FindName("CatalogHardware")).IsChecked = true;
+            search.Text = "*.MP3";
+            UpdateNavigationLayout(window);
+            Check(count.Text == "0" && !open.IsVisible && Math.Abs(catalog.ActualWidth - width) < 1,
+                "Un filtre sans correspondance retire l’ouverture rapide et garde la largeur du catalogue");
+            ClickVisible((Button)window.FindName("CatalogBroaden"));
+            Check(search.Text == "*.MP3" && ((RadioButton)window.FindName("CatalogAll")).IsChecked == true
+                && grid.Children.Count > 0, "Élargir la recherche conserve l’extension saisie");
+
+            search.Text = "convertir une video";
+            var first = (Button)grid.Children[0];
+            Check(AutomationProperties.GetName(first) == "Convertir une vidéo" && AutomationProperties.GetName(open).Contains("Convertir une vidéo"),
+                "Le premier titre et l’action rapide correspondent à la recherche sans accents");
+            search.Focus();
+            var down = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), Environment.TickCount, Key.Down)
+                { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            search.RaiseEvent(down);
+            Check(down.Handled && FocusManager.GetFocusedElement(window) == first, "Flèche bas place le focus sur le premier outil");
+            search.Focus();
+            var enter = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), Environment.TickCount, Key.Enter)
+                { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            search.RaiseEvent(enter);
+            Check(enter.Handled && ((FrameworkElement)window.FindName("VideoView")).IsVisible, "Entrée ouvre le premier résultat");
+            ClickVisible(back);
+            Check(search.Text == "convertir une video", "Le retour après Entrée retrouve les mots saisis");
+            ClickVisible(open);
+            Check(((FrameworkElement)window.FindName("VideoView")).IsVisible, "Le bouton Ouvrir mène au même outil");
+            ClickVisible(back);
+            ClickVisible((Button)window.FindName("CatalogClear"));
+            Check(!open.IsVisible && count.Text == grid.Children.Count.ToString() && grid.Children.Count == 14,
+                "Effacer rétablit le compteur et les quatorze outils");
         }
 
         static void ShowNavigationWindow(Window window)

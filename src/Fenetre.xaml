@@ -12,7 +12,6 @@
     <SolidColorBrush x:Key="FieldLineBrush" Color="#8996AF"/>
     <SolidColorBrush x:Key="InkBrush" Color="#172139"/>
     <SolidColorBrush x:Key="InkMutedBrush" Color="#D7E0F4"/>
-    <SolidColorBrush x:Key="InkHoverBrush" Color="#293958"/>
     <SolidColorBrush x:Key="AccentBrush" Color="#3656D4"/>
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#2946BD"/>
     <SolidColorBrush x:Key="AccentPressedBrush" Color="#203995"/>
@@ -70,12 +69,6 @@
         <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{StaticResource AccentHoverBrush}"/></Trigger>
         <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{StaticResource AccentPressedBrush}"/></Trigger>
       </Style.Triggers>
-    </Style>
-    <Style x:Key="Nav" TargetType="Button" BasedOn="{StaticResource Action}">
-      <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource InkMutedBrush}"/>
-      <Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Padding" Value="11,8"/>
-      <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Margin" Value="0,1"/>
-      <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{StaticResource InkHoverBrush}"/></Trigger></Style.Triggers>
     </Style>
     <Style x:Key="Glyph" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="17"/>
@@ -473,55 +466,129 @@
       </StackPanel>
     </Border>
   <Grid Background="{StaticResource CanvasBrush}">
-    <Grid.ColumnDefinitions><ColumnDefinition x:Name="RailWidth" Width="222"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition x:Name="RailWidth" Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <Button x:Name="MenuShade" Grid.ColumnSpan="2" Panel.ZIndex="1" Visibility="Collapsed" Focusable="False"
             Background="#660E172C" BorderThickness="0" AutomationProperties.Name="Fermer le menu">
       <Button.Template><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}"/></ControlTemplate></Button.Template>
     </Button>
-    <Border x:Name="Sidebar" Panel.ZIndex="2" Width="222" HorizontalAlignment="Left"
-            Background="{StaticResource InkBrush}" Padding="14,20,14,14" KeyboardNavigation.TabNavigation="Continue">
+    <Border x:Name="Sidebar" Panel.ZIndex="2" HorizontalAlignment="Left" Padding="12,18,12,12"
+            KeyboardNavigation.TabNavigation="Continue" AutomationProperties.Name="Navigation principale">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+          <GradientStop Color="#1A2742" Offset="0"/><GradientStop Color="#131D32" Offset="1"/>
+        </LinearGradientBrush>
+      </Border.Background>
       <Border.Resources>
         <SolidColorBrush x:Key="ScrollThumbBrush" Color="#62708B"/>
-        <Style x:Key="FamilyToggle" TargetType="ToggleButton">
-          <Setter Property="Foreground" Value="#DCE3F3"/><Setter Property="Background" Value="Transparent"/>
-          <Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="10,10"/>
-          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="Frame" Background="{TemplateBinding Background}" CornerRadius="7" BorderThickness="2" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
-              <DockPanel>
-                <TextBlock x:Name="Chevron" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Text="&#xE76C;" FontSize="11" VerticalAlignment="Center"/>
-                <ContentPresenter VerticalAlignment="Center"/>
-              </DockPanel>
-            </Border>
+        <SolidColorBrush x:Key="MenuSelection" Color="#304674"/>
+        <SolidColorBrush x:Key="MenuAccent" Color="#ACC4FF"/>
+        <Style x:Key="MenuFocus" TargetType="Control">
+          <Setter Property="Template"><Setter.Value><ControlTemplate>
+            <Border BorderBrush="#D5E1FF" BorderThickness="2" CornerRadius="7" IsHitTestVisible="False"/>
+          </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="MenuRow" TargetType="ButtonBase">
+          <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource MenuFocus}"/>
+          <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
+          <Setter Property="Foreground" Value="#D5DFF1"/><Setter Property="FontSize" Value="14"/>
+          <Setter Property="MinHeight" Value="38"/><Setter Property="Margin" Value="0,1"/>
+          <Setter Property="Padding" Value="10,5"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonBase">
+            <Grid>
+              <Border Background="{TemplateBinding Background}" CornerRadius="7"/>
+              <Border x:Name="Interaction" CornerRadius="7" IsHitTestVisible="False"/>
+              <Border Width="3" Height="16" CornerRadius="2" Margin="2,0,0,0" HorizontalAlignment="Left"
+                      VerticalAlignment="Center" Background="{TemplateBinding BorderBrush}" IsHitTestVisible="False"/>
+              <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+            </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chevron" Property="Text" Value="&#xE70D;"/></Trigger>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="{StaticResource InkHoverBrush}"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#A9BCFF"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Interaction" Property="Background" Value="#14FFFFFF"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Interaction" Property="Background" Value="#26FFFFFF"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate></Setter.Value></Setter>
         </Style>
+        <Style x:Key="MenuLink" TargetType="Button" BasedOn="{StaticResource MenuRow}">
+          <Style.Triggers>
+            <Trigger Property="AutomationProperties.ItemStatus" Value="Page actuelle">
+              <Setter Property="Background" Value="{StaticResource MenuSelection}"/>
+              <Setter Property="BorderBrush" Value="{StaticResource MenuAccent}"/>
+              <Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="SemiBold"/>
+            </Trigger>
+          </Style.Triggers>
+        </Style>
+        <Style x:Key="MenuTool" TargetType="Button" BasedOn="{StaticResource MenuLink}">
+          <Setter Property="Foreground" Value="#C2CEE3"/><Setter Property="FontSize" Value="13"/>
+          <Setter Property="MinHeight" Value="32"/><Setter Property="Padding" Value="13,5,6,5"/>
+        </Style>
+        <Style x:Key="FamilyToggle" TargetType="ToggleButton" BasedOn="{StaticResource MenuRow}">
+          <Setter Property="MinHeight" Value="44"/>
+          <Setter Property="ContentTemplate"><Setter.Value><DataTemplate>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/></Grid.ColumnDefinitions>
+              <Border x:Name="IconTile" Height="28" CornerRadius="7" Background="#2B4061">
+                <TextBlock x:Name="Symbol" Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                           Style="{StaticResource Glyph}" FontSize="15" Foreground="#B3CEFF" HorizontalAlignment="Center"/>
+              </Border>
+              <TextBlock Grid.Column="1" Text="{Binding}" Margin="10,0,6,0" VerticalAlignment="Center"/>
+              <TextBlock x:Name="Chevron" Grid.Column="2" Text="&#xE76C;" Style="{StaticResource Glyph}" FontSize="10" Foreground="#A7B7D0" HorizontalAlignment="Center"/>
+            </Grid>
+            <DataTemplate.Triggers>
+              <DataTrigger Binding="{Binding}" Value="Réseau">
+                <Setter TargetName="IconTile" Property="Background" Value="#223F47"/><Setter TargetName="Symbol" Property="Foreground" Value="#94DCD1"/>
+              </DataTrigger>
+              <DataTrigger Binding="{Binding}" Value="Système">
+                <Setter TargetName="IconTile" Property="Background" Value="#393553"/><Setter TargetName="Symbol" Property="Foreground" Value="#D2BAF8"/>
+              </DataTrigger>
+              <DataTrigger Binding="{Binding}" Value="Fichiers">
+                <Setter TargetName="IconTile" Property="Background" Value="#453A32"/><Setter TargetName="Symbol" Property="Foreground" Value="#EFCA98"/>
+              </DataTrigger>
+              <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                <Setter TargetName="Chevron" Property="Text" Value="&#xE70D;"/>
+              </DataTrigger>
+            </DataTemplate.Triggers>
+          </DataTemplate></Setter.Value></Setter>
+          <Style.Triggers>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="False"/>
+                <Condition Property="AutomationProperties.ItemStatus" Value="Contient la page actuelle"/>
+              </MultiTrigger.Conditions>
+              <Setter Property="BorderBrush" Value="{StaticResource MenuAccent}"/>
+              <Setter Property="Background" Value="{StaticResource MenuSelection}"/>
+              <Setter Property="Foreground" Value="White"/>
+            </MultiTrigger>
+          </Style.Triggers>
+        </Style>
       </Border.Resources>
       <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <DockPanel Margin="4,0,0,16" LastChildFill="True">
-          <Button x:Name="MenuClose" DockPanel.Dock="Right" Style="{StaticResource Nav}" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets"
-                  Width="34" Height="34" Padding="6" HorizontalContentAlignment="Center" AutomationProperties.Name="Fermer le menu" ToolTip="Fermer le menu (Échap)" Visibility="Collapsed"/>
-          <Border Width="34" Height="34" CornerRadius="10" Background="{StaticResource AccentBrush}" Margin="0,0,10,0">
-            <Path Width="23" Height="17" Stretch="Uniform" Stroke="White" StrokeThickness="2.4" StrokeLineJoin="Round"
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Border BorderBrush="#34415B" BorderThickness="0,0,0,1" Padding="9,2,3,16" Margin="0,0,0,12">
+          <DockPanel>
+            <Button x:Name="MenuClose" DockPanel.Dock="Right" Style="{StaticResource MenuLink}" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets"
+                    Width="36" MinHeight="36" Padding="0" HorizontalContentAlignment="Center" AutomationProperties.Name="Fermer le menu" ToolTip="Fermer le menu (Échap)" Visibility="Collapsed"/>
+            <Border Width="38" Height="38" CornerRadius="10" Margin="0,0,11,0" VerticalAlignment="Center">
+              <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#647FF1" Offset="0"/><GradientStop Color="#3858CD" Offset="1"/>
+              </LinearGradientBrush></Border.Background>
+              <Path Width="25" Height="18" Stretch="Uniform" Stroke="White" StrokeThickness="2.4" StrokeLineJoin="Round"
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 1,11 L 6,11 9,4 13,17 16,9 22,9"/>
-          </Border>
-          <TextBlock x:Name="Brand" Text="Toolbox" FontSize="21" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
-        </DockPanel>
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-          <StackPanel x:Name="SidebarLinks"/>
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="Brand" Text="Toolbox" FontSize="20" FontWeight="SemiBold" Foreground="White"/>
+              <TextBlock x:Name="OsLabel" Foreground="#ACBCD5" FontSize="12" Text="Windows"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <ScrollViewer x:Name="MenuScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+          <Grid MinHeight="{Binding ViewportHeight, ElementName=MenuScroll}">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel x:Name="SidebarLinks"/>
+            <Border Grid.Row="2" BorderBrush="#34415B" BorderThickness="0,1,0,0" Padding="0,7,0,0" Margin="0,12,0,0">
+              <StackPanel x:Name="SidebarFooter"/>
+            </Border>
+          </Grid>
         </ScrollViewer>
-        <StackPanel Grid.Row="2">
-          <Border Height="1" Background="#354057" Margin="5,12,5,9"/>
-          <StackPanel x:Name="SidebarFooter"/>
-          <StackPanel Orientation="Horizontal" Margin="11,12,0,2">
-            <TextBlock Text="&#xE7F4;" Style="{StaticResource Glyph}" FontSize="14" Foreground="#A4B1CA"/>
-            <TextBlock x:Name="OsLabel" Foreground="#B8C3DA" FontSize="12" Margin="8,0,0,0" Text="Windows"/>
-          </StackPanel>
-        </StackPanel>
       </Grid>
     </Border>
     <Grid x:Name="Workspace" Grid.Column="1">
@@ -532,8 +599,11 @@
                   ToolTip="Ouvrir le menu" AutomationProperties.Name="Ouvrir le menu" Margin="0,0,8,0">
             <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE700;" FontSize="15"/><TextBlock Text="Menu" Margin="6,0,0,0"/></StackPanel>
           </Button>
-          <Button x:Name="BackNav" DockPanel.Dock="Left" Padding="6" Style="{StaticResource Action}" BorderThickness="0" Width="34"
+          <Button x:Name="BackNav" DockPanel.Dock="Left" Padding="6" BorderThickness="0" Width="34"
                   ToolTip="Retour (Alt+Gauche)" AutomationProperties.Name="Retour" AutomationProperties.AcceleratorKey="Alt+Gauche">
+            <Button.Style><Style TargetType="Button" BasedOn="{StaticResource Action}">
+              <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
+            </Style></Button.Style>
             <TextBlock Style="{StaticResource Glyph}" Text="&#xE72B;" FontSize="16"/>
           </Button>
           <StackPanel x:Name="CatalogAccess" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
@@ -1789,218 +1859,192 @@
           <StackPanel x:Name="OtherPage" Visibility="Collapsed">
             <StackPanel.Resources>
               <Style x:Key="CatalogCardButton" TargetType="Button">
-                <Setter Property="Margin" Value="5,0,5,10"/>
-                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="5,0,5,10"/>
                 <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                <Setter Property="Template"><Setter.Value>
-                  <ControlTemplate TargetType="Button">
-                    <Border x:Name="Tile" CornerRadius="10" Padding="16,15,16,16" BorderThickness="1"
-                            BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource SurfaceBrush}">
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                  <Grid>
+                    <Border x:Name="Tile" Background="White" BorderBrush="#D8DFEB" BorderThickness="1" CornerRadius="10" Padding="16,14">
                       <Grid>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                        <Grid>
-                          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                          <Border x:Name="IconTile" Width="30" Height="30" Background="#EAF0FF" CornerRadius="7">
-                            <TextBlock x:Name="ToolIcon" Text="{Binding Icon}" Style="{StaticResource Glyph}" FontSize="16" Foreground="#395ABF" HorizontalAlignment="Center"/>
-                          </Border>
-                          <TextBlock x:Name="FamilyName" Grid.Column="1" Text="{Binding Family}" FontWeight="SemiBold" FontSize="12"
-                                     Foreground="#3F5FB7" VerticalAlignment="Center" Margin="8,0,6,0"/>
-                          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="FavoriteStar" Text="&#xE735;" Style="{StaticResource Glyph}" FontSize="14" Foreground="{StaticResource AccentBrush}"
-                                       Visibility="Collapsed" Margin="0,0,9,0" ToolTip="Favori"/>
-                            <Path x:Name="OpenArrow" Width="13" Height="12" Stretch="Uniform" Data="M1,6 L12,6 M7,1 L12,6 7,11"
-                                  Stroke="#71809B" StrokeThickness="1.35" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                          </StackPanel>
-                        </Grid>
-                        <TextBlock Grid.Row="1" Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"
-                                   Margin="0,11,0,4" TextWrapping="Wrap"/>
-                        <TextBlock Grid.Row="2" Text="{Binding Summary}" FontSize="13" LineHeight="18" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border x:Name="IconTile" Width="38" Height="38" CornerRadius="10" VerticalAlignment="Top" Background="#E8EEFD">
+                          <TextBlock x:Name="ToolIcon" Text="{Binding Icon}" Style="{StaticResource Glyph}" FontSize="19" Foreground="#395BB1" HorizontalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                          <DockPanel>
+                            <Path x:Name="OpenArrow" DockPanel.Dock="Right" Width="12" Height="10" Stretch="Uniform" Data="M1,6 H12 M7,1 L12,6 7,11"
+                                  Stroke="#72809A" StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="FavoriteStar" DockPanel.Dock="Right" Text="&#xE735;" Style="{StaticResource Glyph}" FontSize="13" Foreground="#845D19"
+                                       Margin="4,0,10,0" Visibility="Collapsed" ToolTip="Favori"/>
+                            <TextBlock x:Name="FamilyName" Text="{Binding Family}" Foreground="#455E94" FontSize="12" FontWeight="SemiBold"/>
+                          </DockPanel>
+                          <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"
+                                     Margin="0,3,0,3" TextWrapping="Wrap"/>
+                          <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource MutedBrush}" FontSize="13" LineHeight="19" TextWrapping="Wrap"/>
+                        </StackPanel>
                       </Grid>
                     </Border>
-                    <ControlTemplate.Triggers>
-                      <DataTrigger Binding="{Binding Family}" Value="Réseau">
-                        <Setter TargetName="IconTile" Property="Background" Value="#E1F4F1"/>
-                        <Setter TargetName="ToolIcon" Property="Foreground" Value="#11726F"/>
-                        <Setter TargetName="FamilyName" Property="Foreground" Value="#176C69"/>
-                      </DataTrigger>
-                      <Trigger Property="AutomationProperties.ItemStatus" Value="Favori">
-                        <Setter TargetName="FavoriteStar" Property="Visibility" Value="Visible"/>
-                      </Trigger>
-                      <DataTrigger Binding="{Binding Family}" Value="Système">
-                        <Setter TargetName="IconTile" Property="Background" Value="#F0EAFB"/>
-                        <Setter TargetName="ToolIcon" Property="Foreground" Value="#7651AA"/>
-                        <Setter TargetName="FamilyName" Property="Foreground" Value="#73529E"/>
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding Family}" Value="Fichiers">
-                        <Setter TargetName="IconTile" Property="Background" Value="#FFF0DE"/>
-                        <Setter TargetName="ToolIcon" Property="Foreground" Value="#90602B"/>
-                        <Setter TargetName="FamilyName" Property="Foreground" Value="#885924"/>
-                      </DataTrigger>
-                      <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="Tile" Property="Background" Value="#F8FAFF"/>
-                        <Setter TargetName="Tile" Property="BorderBrush" Value="#97A9E6"/>
-                        <Setter TargetName="OpenArrow" Property="Stroke" Value="{DynamicResource AccentBrush}"/>
-                      </Trigger>
-                      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tile" Property="Background" Value="#ECF0FD"/></Trigger>
-                      <Trigger Property="IsKeyboardFocused" Value="True">
-                        <Setter TargetName="Tile" Property="BorderThickness" Value="2"/>
-                        <Setter TargetName="Tile" Property="Padding" Value="15,14,15,15"/>
-                        <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                      </Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value></Setter>
+                    <Border x:Name="CardFocus" BorderBrush="#3656C2" BorderThickness="2" CornerRadius="10" Visibility="Collapsed" IsHitTestVisible="False"/>
+                  </Grid>
+                  <ControlTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Family}" Value="Réseau">
+                      <Setter TargetName="IconTile" Property="Background" Value="#E1F2EE"/><Setter TargetName="ToolIcon" Property="Foreground" Value="#196C65"/>
+                      <Setter TargetName="FamilyName" Property="Foreground" Value="#286C66"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Family}" Value="Système">
+                      <Setter TargetName="IconTile" Property="Background" Value="#EFE9FA"/><Setter TargetName="ToolIcon" Property="Foreground" Value="#715099"/>
+                      <Setter TargetName="FamilyName" Property="Foreground" Value="#70538F"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Family}" Value="Fichiers">
+                      <Setter TargetName="IconTile" Property="Background" Value="#FCEDD9"/><Setter TargetName="ToolIcon" Property="Foreground" Value="#845922"/>
+                      <Setter TargetName="FamilyName" Property="Foreground" Value="#805923"/>
+                    </DataTrigger>
+                    <Trigger Property="AutomationProperties.ItemStatus" Value="Favori"><Setter TargetName="FavoriteStar" Property="Visibility" Value="Visible"/></Trigger>
+                    <Trigger Property="Tag" Value="Premier résultat">
+                      <Setter TargetName="Tile" Property="BorderBrush" Value="#8198CD"/>
+                      <Setter TargetName="OpenArrow" Property="Stroke" Value="{StaticResource AccentBrush}"/>
+                    </Trigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Tile" Property="Background" Value="#F9FAFF"/><Setter TargetName="Tile" Property="BorderBrush" Value="#94A6D6"/>
+                      <Setter TargetName="OpenArrow" Property="Stroke" Value="{StaticResource AccentBrush}"/>
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tile" Property="Background" Value="#E9EFFC"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CardFocus" Property="Visibility" Value="Visible"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
               </Style>
               <Style x:Key="CatalogFilter" TargetType="RadioButton">
-                <Setter Property="Cursor" Value="Hand"/>
-                <Setter Property="GroupName" Value="CatalogFamily"/>
+                <Setter Property="Cursor" Value="Hand"/><Setter Property="GroupName" Value="CatalogFamily"/>
+                <Setter Property="Margin" Value="2"/><Setter Property="Padding" Value="8,5"/><Setter Property="MinHeight" Value="32"/>
+                <Setter Property="Foreground" Value="#43516A"/><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/>
                 <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                <Setter Property="Margin" Value="0,0,6,5"/>
-                <Setter Property="Padding" Value="13,5"/>
-                <Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-                <Setter Property="Template"><Setter.Value>
-                  <ControlTemplate TargetType="RadioButton">
-                    <Grid>
-                      <Border x:Name="FilterFrame" CornerRadius="15" BorderThickness="1" Padding="{TemplateBinding Padding}" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}">
-                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                      </Border>
-                      <Border x:Name="FilterFocus" CornerRadius="15" BorderThickness="2" BorderBrush="{DynamicResource InkBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="FilterFrame" Property="Background" Value="#EDF1FF"/></Trigger>
-                      <Trigger Property="IsChecked" Value="True">
-                        <Setter TargetName="FilterFrame" Property="Background" Value="{DynamicResource AccentBrush}"/>
-                        <Setter TargetName="FilterFrame" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                        <Setter Property="Foreground" Value="White"/>
-                      </Trigger>
-                      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FilterFocus" Property="Visibility" Value="Visible"/></Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value></Setter>
-                <Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=WrapPanel}}" Value="Compact">
-                  <Setter Property="Padding" Value="8,5"/><Setter Property="Margin" Value="0,0,3,5"/>
-                </DataTrigger></Style.Triggers>
-              </Style>
-            </StackPanel.Resources>
-            <Border CornerRadius="13">
-              <Border.Background>
-                <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.2">
-                  <GradientStop Color="#192648" Offset="0"/><GradientStop Color="#21346D" Offset=".60"/><GradientStop Color="#304D9B" Offset="1"/>
-                </LinearGradientBrush>
-              </Border.Background>
-              <Grid x:Name="CatalogHeroContent" Margin="26,20,25,23">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock x:Name="CatalogTitle" Text="Catalogue d’outils" FontSize="35" Foreground="White" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                  <TextBlock Text="Diagnostiquez votre PC, testez votre réseau et convertissez vos fichiers."
-                             Margin="1,4,0,0" Foreground="#DEE6FF" FontSize="14" TextWrapping="Wrap"/>
-                  <Grid Margin="0,17,0,0">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="465"/></Grid.ColumnDefinitions>
-                    <Border x:Name="CatalogSearchFrame" CornerRadius="7">
-                      <Border.Style>
-                        <Style TargetType="Border">
-                          <Setter Property="Background" Value="White"/><Setter Property="BorderThickness" Value="2"/>
-                          <Setter Property="BorderBrush" Value="White"/>
-                          <Style.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="#8FAAFF"/></Trigger></Style.Triggers>
-                        </Style>
-                      </Border.Style>
-                      <Grid MinHeight="36">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" Foreground="#556789" FontSize="15" HorizontalAlignment="Center" IsHitTestVisible="False"/>
-                        <TextBox x:Name="CatalogSearch" Grid.Column="1" FontSize="14" Foreground="#1A2438" CaretBrush="#3656D4"
-                                 Background="Transparent" Padding="0" BorderThickness="0" VerticalContentAlignment="Center" FocusVisualStyle="{x:Null}"
-                                 AutomationProperties.Name="Rechercher un outil" AutomationProperties.AcceleratorKey="Ctrl+K">
-                          <TextBox.Template><ControlTemplate TargetType="TextBox">
-                            <Border Background="Transparent"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"/></Border>
-                          </ControlTemplate></TextBox.Template>
-                        </TextBox>
-                        <TextBlock Grid.Column="1" Text="Rechercher un outil ou un format…" VerticalAlignment="Center" FontSize="14"
-                                   Foreground="#586780" TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
-                          <TextBlock.Style><Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=CatalogSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-                          </Style></TextBlock.Style>
-                        </TextBlock>
-                        <Border Grid.Column="2" VerticalAlignment="Center" Padding="5,1" Margin="5,0,7,0" CornerRadius="3" IsHitTestVisible="False"
-                                Background="#F4F6FB" BorderBrush="#DCE2EF" BorderThickness="1">
-                          <Border.Style><Style TargetType="Border">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=CatalogSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-                          </Style></Border.Style>
-                          <TextBlock Text="Ctrl+K" FontSize="11" Foreground="#526078"/>
-                        </Border>
-                        <Button x:Name="CatalogClear" Grid.Column="2" Style="{StaticResource Action}" Padding="7,4" Margin="2,1,2,1"
-                                Visibility="Collapsed" ToolTip="Effacer la recherche" AutomationProperties.Name="Effacer la recherche">
-                          <TextBlock Text="&#xE711;" Style="{StaticResource Glyph}" FontSize="12"/>
-                        </Button>
-                      </Grid>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+                  <Grid>
+                    <Border x:Name="Tab" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock x:Name="Star" Text="&#xE734;" Style="{StaticResource Glyph}" FontSize="12" Visibility="Collapsed" Margin="0,0,5,0"/>
+                        <ContentPresenter VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Border>
+                    <Border x:Name="TabFocus" CornerRadius="6" BorderThickness="2" BorderBrush="#4A69B3" Visibility="Collapsed" IsHitTestVisible="False">
+                      <Border CornerRadius="4" BorderThickness="1" BorderBrush="White"/>
                     </Border>
                   </Grid>
-                </StackPanel>
-                <Viewbox x:Name="CatalogArt" Grid.Column="1" Width="234" MaxHeight="136" Margin="13,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Focusable="False">
-                  <Canvas Width="266" Height="154" ClipToBounds="True">
-                    <Rectangle Width="266" Height="154">
-                      <Rectangle.Fill><RadialGradientBrush Center=".59,.55" RadiusX=".49" RadiusY=".55">
-                        <GradientStop Color="#A34E79F5" Offset="0"/><GradientStop Color="#004E79F5" Offset="1"/>
-                      </RadialGradientBrush></Rectangle.Fill>
-                    </Rectangle>
-                    <Rectangle Canvas.Left="1" Canvas.Top="1" Width="264" Height="151" Opacity=".38">
-                      <Rectangle.Fill><DrawingBrush TileMode="Tile" Viewport="0,0,11,11" ViewportUnits="Absolute" Viewbox="0,0,11,11" ViewboxUnits="Absolute">
-                        <DrawingBrush.Drawing><GeometryDrawing Brush="#94A9E7"><GeometryDrawing.Geometry><EllipseGeometry Center="2,2" RadiusX=".7" RadiusY=".7"/></GeometryDrawing.Geometry></GeometryDrawing></DrawingBrush.Drawing>
-                      </DrawingBrush></Rectangle.Fill>
-                    </Rectangle>
-                    <Path Data="M13,100 H42 L51,92 M202,32 L217,19 H251 M190,133 H219 L230,122 H253" Stroke="#6585CF" StrokeThickness="1"/>
-                    <Ellipse Canvas.Left="10" Canvas.Top="98" Width="4" Height="4" Fill="#A3BDFB"/>
-                    <Ellipse Canvas.Left="250" Canvas.Top="17" Width="4" Height="4" Fill="#A3BDFB"/>
-                    <Ellipse Canvas.Left="251" Canvas.Top="120" Width="4" Height="4" Fill="#A3BDFB"/>
-                    <Canvas>
-                      <Canvas.RenderTransform><MatrixTransform Matrix="1,-0.20,0.15,0.95,44,58"/></Canvas.RenderTransform>
-                      <Rectangle Canvas.Left="24" Canvas.Top="-16" Width="146" Height="88" RadiusX="5" RadiusY="5" Fill="#344E92" Stroke="#788ECD" StrokeThickness="1"/>
-                      <Rectangle Canvas.Left="12" Canvas.Top="-8" Width="146" Height="88" RadiusX="5" RadiusY="5" Fill="#344E93" Stroke="#9BAFE7" StrokeThickness="1.1"/>
-                      <Rectangle Width="146" Height="88" RadiusX="5" RadiusY="5" Stroke="#BCD1FF" StrokeThickness="1.5">
-                        <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                          <GradientStop Color="#547ADD" Offset="0"/><GradientStop Color="#3758AB" Offset=".6"/><GradientStop Color="#2C458A" Offset="1"/>
-                        </LinearGradientBrush></Rectangle.Fill>
-                      </Rectangle>
-                      <Path Data="M1,15 H145" Stroke="#A2BDFB" StrokeThickness="1"/>
-                      <Ellipse Canvas.Left="7" Canvas.Top="6" Width="3" Height="3" Fill="#DAE8FF"/>
-                      <Ellipse Canvas.Left="14" Canvas.Top="6" Width="3" Height="3" Fill="#B2C9FF"/>
-                      <Ellipse Canvas.Left="21" Canvas.Top="6" Width="3" Height="3" Fill="#92B1F7"/>
-                      <Path Data="M9,33 H137 M9,49 H137 M9,65 H137 M29,22 V76 M51,22 V76 M73,22 V76 M95,22 V76 M117,22 V76"
-                            Stroke="#6485D1" StrokeThickness=".65"/>
-                      <Path Data="M9,60 L32,60 40,54 53,55 65,31 76,66 87,45 102,48 114,37 135,37" Stroke="#CDEBFF" StrokeThickness="2.5"
-                            StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                      <Ellipse Canvas.Left="132.5" Canvas.Top="34.5" Width="5" Height="5" Fill="#EAF8FF"/>
-                      <Path Data="M10,79 H25 M29,79 H40" Stroke="#94B5FF" StrokeThickness="1.5"/>
-                    </Canvas>
-                  </Canvas>
-                </Viewbox>
-              </Grid>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="Tag" Value="Favoris"><Setter TargetName="Star" Property="Visibility" Value="Visible"/></Trigger>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="#E3E9F5"/></Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="Tab" Property="Background" Value="#283C67"/><Setter Property="Foreground" Value="White"/>
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tab" Property="Opacity" Value="0.84"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="TabFocus" Property="Visibility" Value="Visible"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+              </Style>
+            </StackPanel.Resources>
+
+            <Border x:Name="CatalogHeader" CornerRadius="13" BorderBrush="#CCD7EA" BorderThickness="1" Padding="24,18,24,22">
+              <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#E8EEFC" Offset="0"/><GradientStop Color="#F1F5FE" Offset=".68"/><GradientStop Color="#ECF4F5" Offset="1"/>
+              </LinearGradientBrush></Border.Background>
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="CatalogGuided" DockPanel.Dock="Right" Style="{StaticResource Action}" Background="Transparent" BorderBrush="Transparent"
+                          FontSize="13" Foreground="#3C5387" Padding="7,5" Margin="6,0,0,0" VerticalAlignment="Center"
+                          AutomationProperties.Name="Ouvrir le dépannage guidé" ToolTip="Choisir un contrôle à partir d’un symptôme">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock x:Name="CatalogGuidedLabel" Text="Dépannage guidé"/>
+                      <TextBlock Text="&#xE72A;" Style="{StaticResource Glyph}" FontSize="12" Margin="6,0,0,0"/>
+                    </StackPanel>
+                  </Button>
+                  <TextBlock x:Name="CatalogTitle" Text="Trouver un outil" FontSize="33" FontWeight="SemiBold" Foreground="#192943" TextWrapping="Wrap"/>
+                </DockPanel>
+                <Border x:Name="CatalogSearchFrame" MinHeight="48" CornerRadius="9" Margin="0,13,0,0" Padding="2,0">
+                  <Border.Style><Style TargetType="Border">
+                    <Setter Property="Background" Value="White"/><Setter Property="BorderThickness" Value="2"/><Setter Property="BorderBrush" Value="#788CA8"/>
+                    <Style.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#5F769C"/></Trigger>
+                      <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="#4969C4"/></Trigger>
+                    </Style.Triggers>
+                  </Style></Border.Style>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="&#xE721;" Style="{StaticResource Glyph}" FontSize="17" Foreground="#53688D" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+                    <TextBox x:Name="CatalogSearch" Grid.Column="1" FontSize="15" Foreground="{StaticResource TextBrush}" Background="Transparent" BorderThickness="0"
+                             Padding="0" VerticalContentAlignment="Center" FocusVisualStyle="{x:Null}" CaretBrush="{StaticResource AccentBrush}"
+                             AutomationProperties.Name="Rechercher un outil par nom, symptôme ou format" AutomationProperties.AcceleratorKey="Ctrl+K"
+                             AutomationProperties.HelpText="Entrée ouvre le premier résultat. Flèche bas place le focus dans les résultats.">
+                      <TextBox.Template><ControlTemplate TargetType="TextBox">
+                        <Border Background="Transparent"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"/></Border>
+                      </ControlTemplate></TextBox.Template>
+                    </TextBox>
+                    <TextBlock Grid.Column="1" Text="Ex. PC lent, débit, MP3…" VerticalAlignment="Center" FontSize="15"
+                               Foreground="#586780" TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
+                      <TextBlock.Style><Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=CatalogSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                      </Style></TextBlock.Style>
+                    </TextBlock>
+                    <Border Grid.Column="3" VerticalAlignment="Center" Padding="6,2" Margin="4,0,8,0" CornerRadius="4" IsHitTestVisible="False"
+                            Background="#F5F7FC" BorderBrush="#DAE1EE" BorderThickness="1">
+                      <Border.Style><Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=CatalogSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                      </Style></Border.Style>
+                      <TextBlock Text="Ctrl+K" FontSize="11" Foreground="#4F607B"/>
+                    </Border>
+                    <Button x:Name="CatalogClear" Grid.Column="2" Style="{StaticResource Action}" Width="32" Height="32" Padding="0" BorderBrush="Transparent"
+                            Visibility="Collapsed" ToolTip="Effacer la recherche" AutomationProperties.Name="Effacer la recherche">
+                      <TextBlock Text="&#xE711;" Style="{StaticResource Glyph}" FontSize="12"/>
+                    </Button>
+                    <Button x:Name="CatalogOpenFirst" Grid.Column="3" Style="{StaticResource PrimaryAction}" Margin="4,0,4,0" Padding="10,4"
+                            Height="32" FontSize="13" Visibility="Collapsed" AutomationProperties.AcceleratorKey="Entrée">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Ouvrir" VerticalAlignment="Center"/>
+                        <Border x:Name="CatalogEnterKey" BorderBrush="#ADBFFF" BorderThickness="1" CornerRadius="3" Padding="4,0" Margin="7,0,0,0" VerticalAlignment="Center">
+                          <TextBlock Text="Entrée" FontSize="11" FontWeight="Normal"/>
+                        </Border>
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                </Border>
+              </StackPanel>
             </Border>
-            <Grid Margin="0,19,0,9">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid x:Name="CatalogToolbar" Margin="0,18,0,10">
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-              <WrapPanel x:Name="CatalogFilters" VerticalAlignment="Center" AutomationProperties.Name="Filtrer par famille">
-                <RadioButton x:Name="CatalogAll" Content="Tous" Tag="" IsChecked="True" Style="{StaticResource CatalogFilter}"/>
-                <RadioButton x:Name="CatalogHardware" Content="Matériel" Tag="Matériel" Style="{StaticResource CatalogFilter}"/>
-                <RadioButton x:Name="CatalogNetwork" Content="Réseau" Tag="Réseau" Style="{StaticResource CatalogFilter}"/>
-                <RadioButton x:Name="CatalogSystem" Content="Système" Tag="Système" Style="{StaticResource CatalogFilter}"/>
-                <RadioButton x:Name="CatalogFiles" Content="Fichiers" Tag="Fichiers" Style="{StaticResource CatalogFilter}"/>
-              </WrapPanel>
-              <TextBlock x:Name="CatalogCount" Grid.Column="1" Margin="0,1,0,5" VerticalAlignment="Center" HorizontalAlignment="Right"
-                         FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="CatalogHeading" Text="Tous les outils" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <Border Background="#E7ECF5" CornerRadius="6" Margin="8,0,0,0" Padding="7,2" VerticalAlignment="Center">
+                  <TextBlock x:Name="CatalogCount" Foreground="#41516D" FontSize="12" FontWeight="SemiBold"/>
+                </Border>
+              </StackPanel>
+              <Border x:Name="CatalogFilterFrame" Grid.Column="1" Background="#EAEEF5" CornerRadius="8" Padding="2">
+                <UniformGrid x:Name="CatalogFilters" Columns="6" AutomationProperties.Name="Filtrer le catalogue">
+                  <RadioButton x:Name="CatalogAll" Content="Tous" Tag="" IsChecked="True" Style="{StaticResource CatalogFilter}"/>
+                  <RadioButton x:Name="CatalogHardware" Content="Matériel" Tag="Matériel" Style="{StaticResource CatalogFilter}"/>
+                  <RadioButton x:Name="CatalogNetwork" Content="Réseau" Tag="Réseau" Style="{StaticResource CatalogFilter}"/>
+                  <RadioButton x:Name="CatalogSystem" Content="Système" Tag="Système" Style="{StaticResource CatalogFilter}"/>
+                  <RadioButton x:Name="CatalogFiles" Content="Fichiers" Tag="Fichiers" Style="{StaticResource CatalogFilter}"/>
+                  <RadioButton x:Name="CatalogFavorites" Content="Favoris" Tag="Favoris" Style="{StaticResource CatalogFilter}"/>
+                </UniformGrid>
+              </Border>
             </Grid>
             <StackPanel x:Name="CatalogItems">
-              <UniformGrid x:Name="CatalogGrid" Columns="3" Margin="-5,0,-5,0"/>
+              <UniformGrid x:Name="CatalogGrid" Columns="2" Margin="-5,0,-5,0"/>
             </StackPanel>
-            <Border Style="{StaticResource Card}" Margin="0,0,0,8" Visibility="{Binding Visibility, ElementName=CatalogEmpty}">
-              <StackPanel HorizontalAlignment="Center" Margin="6,12">
-                <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="22" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center"/>
-                <TextBlock x:Name="CatalogEmpty" Text="Aucun outil trouvé" FontSize="19" FontWeight="SemiBold" Margin="0,9,0,3"
+            <Border Style="{StaticResource Card}" Padding="18,22" Visibility="{Binding Visibility, ElementName=CatalogEmpty}">
+              <StackPanel HorizontalAlignment="Center" MaxWidth="455">
+                <Border Width="40" Height="40" CornerRadius="12" Background="#EAF0FB" HorizontalAlignment="Center">
+                  <TextBlock x:Name="CatalogEmptyIcon" Text="&#xE721;" Style="{StaticResource Glyph}" FontSize="19" Foreground="#496395" HorizontalAlignment="Center"/>
+                </Border>
+                <TextBlock x:Name="CatalogEmpty" Text="Aucun outil trouvé" FontSize="19" FontWeight="SemiBold" Margin="0,8,0,4"
                            TextAlignment="Center" TextWrapping="Wrap" Visibility="Collapsed"/>
-                <TextBlock Text="Essayez un autre mot ou affichez tous les outils." Foreground="{DynamicResource MutedBrush}" TextAlignment="Center" TextWrapping="Wrap"/>
-                <Button x:Name="CatalogReset" Content="Afficher tous les outils" Style="{StaticResource Action}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                <TextBlock x:Name="CatalogEmptyDetail" Foreground="{StaticResource MutedBrush}" TextAlignment="Center" TextWrapping="Wrap"/>
+                <StackPanel x:Name="CatalogEmptyActions" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                  <Button x:Name="CatalogBroaden" Content="Rechercher dans tous les outils" Style="{StaticResource PrimaryAction}" HorizontalAlignment="Center" Margin="3" Visibility="Collapsed"/>
+                  <Button x:Name="CatalogChooseFavorites" Content="Choisir mes favoris" Style="{StaticResource PrimaryAction}" HorizontalAlignment="Center" Margin="3" Visibility="Collapsed"/>
+                  <Button x:Name="CatalogReset" Content="Afficher tous les outils" Style="{StaticResource Action}" HorizontalAlignment="Center" Margin="3"/>
+                </StackPanel>
               </StackPanel>
             </Border>
           </StackPanel>

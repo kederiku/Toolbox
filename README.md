@@ -34,7 +34,7 @@ Toolbox réunit 14 outils en français pour Windows 10 et 11. Double-cliquez sur
 
 ## Naviguer dans Toolbox
 
-Utilisez **Ctrl+K** pour chercher par nom, usage ou format, par exemple **débit**, **FLAC** ou **EXIF**. Après avoir ouvert une carte, cliquez sur **Retour** ou appuyez sur **Alt+←** pour retrouver votre recherche, le filtre de famille et votre position dans la liste. Pour revoir tous les outils, choisissez **Catalogue** dans le menu.
+Utilisez **Ctrl+K** pour chercher par nom, symptôme ou format, par exemple **PC lent**, **.mp3** ou **EXIF**. **Entrée** ouvre le premier résultat et **↓** place le focus sur sa carte. Le filtre **Favoris** réunit les outils que vous avez choisis dans **Paramètres**. Après avoir ouvert un outil, **Retour** ou **Alt+←** retrouve la recherche, le filtre et votre position dans la liste.
 
 Dans le menu latéral, dépliez une famille pour ouvrir directement un outil. En fenêtre étroite, cliquez sur **Menu** pour retrouver les mêmes destinations. Si vous partez d’un problème, ouvrez **Dépannage guidé** et choisissez le symptôme observé. Le rapport d’intervention et le guide sont également accessibles dans le menu.
 

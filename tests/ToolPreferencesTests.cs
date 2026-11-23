@@ -20,11 +20,16 @@ namespace AtelierPC
                 ShowNavigationWindow(window);
                 var settings = window.FindName("SettingsNav") as Button;
                 Check(settings != null && settings.IsVisible, "Les paramètres sont accessibles depuis le menu latéral");
-                ClickVisible(settings);
                 var grid = (UniformGrid)window.FindName("CatalogGrid");
                 var original = grid.Children.Cast<Button>().ToArray();
                 var video = FindAction(grid, "Convertir une vidéo");
                 var speed = FindAction(grid, "Ouvrir le test de débit");
+                var favorites = (RadioButton)window.FindName("CatalogFavorites");
+                favorites.IsChecked = true;
+                Check(grid.Children.Count == 0 && ((TextBlock)window.FindName("CatalogEmpty")).Text.Contains("favori"),
+                    "Le filtre Favoris explique comment remplir une sélection vide");
+                ClickVisible((Button)window.FindName("CatalogChooseFavorites"));
+                Check(((FrameworkElement)window.FindName("SettingsView")).IsVisible, "Choisir mes favoris ouvre les paramètres");
                 var options = Descendants((StackPanel)window.FindName("SettingsView")).OfType<CheckBox>().ToArray();
                 var menuOptions = options.Where(box => box.Name.StartsWith("Show")).ToArray();
                 Check(menuOptions.Length == original.Length && options.Length == 2 * original.Length
@@ -33,6 +38,14 @@ namespace AtelierPC
 
                 ((CheckBox)window.FindName("FavoriteVideoNav")).IsChecked = true;
                 ((CheckBox)window.FindName("FavoriteSpeedNav")).IsChecked = true;
+                ClickVisible((Button)window.FindName("BackNav"));
+                Check(favorites.IsChecked == true && grid.Children.Cast<Button>().SequenceEqual(new[] { speed, video }),
+                    "Au retour des paramètres, le filtre Favoris affiche les deux outils choisis");
+                ((RadioButton)window.FindName("CatalogAll")).IsChecked = true;
+                ((TextBox)window.FindName("CatalogSearch")).Text = "reseau";
+                Check(AutomationProperties.GetName((Button)grid.Children[0]).Contains("réseau") && grid.Children.Contains(speed)
+                    && grid.Children[0] != speed, "Les titres correspondants précèdent un favori qui correspond seulement par sa famille");
+                ClickVisible(settings);
                 foreach (var box in menuOptions) box.IsChecked = false;
                 Check(!((ToggleButton)window.FindName("MenuFamilyFichiers")).IsVisible && settings.IsVisible,
                     "Une famille vide disparaît et les paramètres restent accessibles");
