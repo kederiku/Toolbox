@@ -19,7 +19,7 @@ Toolbox réunit 14 outils en français pour Windows 10 et 11. Double-cliquez sur
 
 ### Système
 
-- [Performances du PC](docs/outils/performances-pc.md) — Suivre le processeur, la mémoire et le disque pendant un ralentissement.
+- [Performances du PC](docs/outils/performances-pc.md) — Capturer un ralentissement, examiner les processus les plus actifs et suivre les ressources en direct.
 - [Intégrité de Windows](docs/outils/integrite-windows.md) — Vérifier ou réparer les fichiers système et le magasin de composants avec SFC ou DISM.
 
 ### Fichiers

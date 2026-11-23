@@ -997,6 +997,22 @@
           </StackPanel>
           <StackPanel x:Name="PerformanceView" Visibility="Collapsed">
             <StackPanel.Resources>
+              <Style x:Key="PerformanceMetricChoice" TargetType="RadioButton">
+                <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+                  <Border x:Name="SensorFrame" CornerRadius="7" BorderThickness="1" Padding="9,8"
+                          Background="{StaticResource CanvasBrush}" BorderBrush="Transparent">
+                    <ContentPresenter/>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SensorFrame" Property="BorderBrush" Value="{StaticResource FieldLineBrush}"/></Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="SensorFrame" Property="Background" Value="{StaticResource AccentSoftBrush}"/>
+                      <Setter TargetName="SensorFrame" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+              </Style>
               <Style x:Key="FindingToggle" TargetType="ToggleButton">
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
@@ -1020,7 +1036,7 @@
                   <StackPanel>
                     <ToggleButton x:Name="HeaderSite" Style="{StaticResource FindingToggle}" Content="{TemplateBinding Header}"
                                   IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-                                  AutomationProperties.Name="{Binding AccessibleName}"/>
+                                  AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}"/>
                     <ContentPresenter x:Name="DetailsSite" Margin="10,1,10,12" Visibility="Collapsed"/>
                   </StackPanel>
                   <ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True">
@@ -1035,32 +1051,45 @@
                 <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
               </Style>
             </StackPanel.Resources>
-            <StackPanel x:Name="PerformanceLive"/>
-            <Border x:Name="PerformanceBilan" Style="{StaticResource Card}">
+            <Border x:Name="PerformanceBilan" Style="{StaticResource Card}" Background="{StaticResource InkBrush}"
+                    BorderBrush="{StaticResource InkBrush}" Padding="20,18">
               <StackPanel>
                 <Grid x:Name="PerformanceHeader">
                   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                   <DockPanel x:Name="PerformanceHeading">
-                    <Border Width="38" Height="38" VerticalAlignment="Top" Background="{StaticResource AccentSoftBrush}" CornerRadius="10" Margin="0,1,12,0">
-                      <TextBlock Text="&#xE9D9;" Style="{StaticResource Glyph}" HorizontalAlignment="Center" Foreground="{StaticResource AccentBrush}"/>
-                    </Border>
                     <StackPanel>
-                      <TextBlock Text="Bilan de lenteur" FontSize="20" FontWeight="SemiBold"/>
-                      <TextBlock x:Name="PerformanceIntro" Text="Quand le PC ralentit, lancez un relevé de trois secondes." TextWrapping="Wrap"
-                                 FontSize="14" Margin="0,3,0,0" Foreground="{StaticResource MutedBrush}"/>
+                      <TextBlock Text="Capturer un ralentissement" FontSize="22" FontWeight="SemiBold"
+                                 Foreground="White" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="PerformanceIntro" Text="Lancez la capture au moment où le PC ralentit." TextWrapping="Wrap"
+                                 FontSize="14" Margin="0,4,0,0" Foreground="{StaticResource InkMutedBrush}"/>
                     </StackPanel>
                   </DockPanel>
                   <Grid x:Name="PerformanceCommands" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="14,0,0,0">
-                    <Button x:Name="PerformanceStart" Style="{StaticResource PrimaryAction}" Content="Lancer la mesure"/>
-                    <Button x:Name="PerformanceCancel" Style="{StaticResource Action}" Content="Annuler la mesure" Visibility="Collapsed"/>
+                    <WrapPanel VerticalAlignment="Center">
+                      <TextBlock Text="Durée" Foreground="{StaticResource InkMutedBrush}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                      <ComboBox x:Name="PerformanceDuration" SelectedIndex="1" Width="88" Margin="0,0,8,0"
+                                AutomationProperties.Name="Durée de capture" ToolTip="Durée de capture">
+                        <ComboBoxItem Content="5 s" Tag="5"/>
+                        <ComboBoxItem Content="15 s" Tag="15"/>
+                        <ComboBoxItem Content="30 s" Tag="30"/>
+                      </ComboBox>
+                      <Grid VerticalAlignment="Center">
+                        <Button x:Name="PerformanceStart" Style="{StaticResource PrimaryAction}" Content="Lancer la capture"/>
+                        <Button x:Name="PerformanceCancel" Style="{StaticResource Action}" Content="Annuler la capture" Visibility="Collapsed"/>
+                      </Grid>
+                    </WrapPanel>
                   </Grid>
                 </Grid>
-                <TextBlock x:Name="PerformanceFeedback" Style="{StaticResource BilanFeedback}"/>
+                <TextBlock x:Name="PerformanceFeedback" Style="{StaticResource BilanFeedback}" Foreground="{StaticResource InkMutedBrush}"/>
                 <ProgressBar x:Name="PerformanceProgress" Height="5" Margin="0,8,0,0" Minimum="0" Maximum="3" Visibility="Collapsed"
                              AutomationProperties.Name="Avancement du relevé" Foreground="{StaticResource AccentBrush}" Background="{StaticResource AccentSoftBrush}"/>
-                <StackPanel x:Name="PerformanceResult" Visibility="Collapsed">
-                  <Border x:Name="PerformanceVerdictBand" CornerRadius="8" Padding="12,10" Margin="0,15,0,8">
+              </StackPanel>
+            </Border>
+            <StackPanel x:Name="PerformanceResult" Visibility="Collapsed" Margin="0,12,0,0" Grid.IsSharedSizeScope="True">
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <Border x:Name="PerformanceVerdictBand" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
                     <DockPanel>
                       <TextBlock x:Name="PerformanceVerdictIcon" Style="{StaticResource Glyph}" FontSize="18" VerticalAlignment="Top" Margin="0,3,10,0"/>
                       <StackPanel>
@@ -1069,6 +1098,9 @@
                       </StackPanel>
                     </DockPanel>
                   </Border>
+                  <TextBlock x:Name="PerformanceNextStep" Style="{StaticResource BilanFeedback}" Margin="0,2,0,8"/>
+                  <Expander x:Name="PerformanceResourceDetails" Style="{StaticResource FindingExpander}" Header="Détail des mesures"
+                            AutomationProperties.Name="Détail des mesures">
                   <ItemsControl x:Name="PerformanceFindings">
                     <ItemsControl.ItemTemplate><DataTemplate>
                       <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
@@ -1103,15 +1135,47 @@
                       </DataTemplate.Triggers>
                     </DataTemplate></ItemsControl.ItemTemplate>
                   </ItemsControl>
-                  <TextBlock x:Name="PerformanceNextStep" Style="{StaticResource BilanFeedback}"/>
+                  </Expander>
+                  <DockPanel LastChildFill="True" Margin="0,20,0,8">
+                    <ComboBox x:Name="PerformanceProcessSort" DockPanel.Dock="Right" Width="143" SelectedIndex="0"
+                              Margin="10,0,0,0" AutomationProperties.Name="Classer les processus par" ToolTip="Classer les processus par">
+                      <ComboBoxItem Content="Processeur"/><ComboBoxItem Content="Mémoire"/>
+                    </ComboBox>
+                    <TextBlock Text="Processus de la capture" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                  </DockPanel>
+                  <TextBlock x:Name="PerformanceProcessNote" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                  <Grid x:Name="PerformanceProcessColumns" Margin="0,8,0,0" Background="{StaticResource CanvasBrush}">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto" MinWidth="49" SharedSizeGroup="PerfPid"/>
+                      <ColumnDefinition Width="Auto" MinWidth="55" SharedSizeGroup="PerfCpu"/><ColumnDefinition Width="Auto" MinWidth="76" SharedSizeGroup="PerfMemory"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Processus" Margin="8,5" FontSize="12" FontWeight="SemiBold"/>
+                    <TextBlock Text="PID" Grid.Column="1" Margin="0,5,8,5" FontSize="12" HorizontalAlignment="Right" FontWeight="SemiBold" ToolTip="Identifiant du processus"/>
+                    <TextBlock Text="CPU" Grid.Column="2" Margin="0,5,8,5" FontSize="12" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+                    <TextBlock Text="Mémoire" Grid.Column="3" Margin="0,5,8,5" FontSize="12" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+                  </Grid>
+                  <ItemsControl x:Name="PerformanceProcesses">
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,5" ToolTip="{Binding Description}">
+                        <Grid AutomationProperties.Name="{Binding Description}">
+                          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto" MinWidth="49" SharedSizeGroup="PerfPid"/>
+                            <ColumnDefinition Width="Auto" MinWidth="55" SharedSizeGroup="PerfCpu"/><ColumnDefinition Width="Auto" MinWidth="76" SharedSizeGroup="PerfMemory"/></Grid.ColumnDefinitions>
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="8,0"/>
+                          <TextBlock Text="{Binding Id}" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
+                                     FontSize="12" Foreground="{StaticResource MutedBrush}" Typography.NumeralAlignment="Tabular"/>
+                          <TextBlock Text="{Binding CpuText}" Grid.Column="2" HorizontalAlignment="Right" Margin="0,0,8,0" Typography.NumeralAlignment="Tabular"/>
+                          <TextBlock Text="{Binding MemoryText}" Grid.Column="3" HorizontalAlignment="Right" Margin="0,0,8,0" Typography.NumeralAlignment="Tabular"/>
+                        </Grid>
+                      </Border>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
                   <WrapPanel Margin="0,8,0,0">
                     <Button x:Name="PerformanceCopy" Style="{StaticResource Action}" Content="Copier ce bilan" IsEnabled="False" Margin="0,4,8,0"/>
                     <Button x:Name="PerformanceReport" Style="{StaticResource Action}" Content="Ouvrir le rapport" Margin="0,4,0,0"/>
                   </WrapPanel>
                   <TextBlock x:Name="PerformanceCopyFeedback" Style="{StaticResource BilanFeedback}"/>
                 </StackPanel>
-              </StackPanel>
-            </Border>
+              </Border>
+            </StackPanel>
+            <StackPanel x:Name="PerformanceLive" Margin="0,18,0,0"/>
           </StackPanel>
           <StackPanel x:Name="IntegrityView" Visibility="Collapsed"/>
           <StackPanel x:Name="ReportView" Visibility="Collapsed">

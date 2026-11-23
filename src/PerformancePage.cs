@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -19,7 +20,7 @@ namespace AtelierPC
             AddLivePerformance(Get<StackPanel>("PerformanceLive"));
             var header = Get<Grid>("PerformanceHeader");
             header.SizeChanged += delegate {
-                bool narrow = header.ActualWidth < 535;
+                bool narrow = header.ActualWidth < 620;
                 var commands = Get<Grid>("PerformanceCommands");
                 Grid.SetColumnSpan(Get<DockPanel>("PerformanceHeading"), narrow ? 2 : 1);
                 Grid.SetRow(commands, narrow ? 1 : 0);
@@ -30,10 +31,12 @@ namespace AtelierPC
             Get<Button>("PerformanceCancel").Click += delegate { CancelPerformanceDiagnosis(); };
             Get<Button>("PerformanceCopy").Click += delegate { CopyPerformanceDiagnosis(); };
             Get<Button>("PerformanceReport").Click += async delegate { await OpenPageAsync(reportPage); };
+            Get<ComboBox>("PerformanceProcessSort").SelectionChanged += delegate { ShowPerformanceProcesses(); };
 
             return new NavigationPage("PerformanceNav", Get<StackPanel>("PerformanceView"), "Performances", "\uE9D9",
-                "Suivez les ressources du PC pour repérer ce qui se passe pendant un ralentissement.") {
+                "Identifiez les ressources et les processus les plus sollicités pendant une lenteur.") {
                 Title = "Performances du PC", Category = "Système", OpenLabel = "Ouvrir le bilan de lenteur",
+                PrimaryAction = Get<Button>("PerformanceStart"),
                 OnOpen = delegate { StartLivePerformance(); return Task.CompletedTask; },
                 OnLeave = delegate { StopLivePerformance(); CancelPerformanceDiagnosis(); }
             };
@@ -52,6 +55,8 @@ namespace AtelierPC
             var feedback = Get<TextBlock>("PerformanceFeedback");
             var intro = Get<TextBlock>("PerformanceIntro");
             var bar = Get<ProgressBar>("PerformanceProgress");
+            var duration = Get<ComboBox>("PerformanceDuration");
+            int seconds = int.Parse((string)((ComboBoxItem)duration.SelectedItem).Tag, CultureInfo.InvariantCulture);
             using (var stop = new CancellationTokenSource())
             {
                 performanceRun = stop;
@@ -59,20 +64,22 @@ namespace AtelierPC
                 cancel.Visibility = Visibility.Visible;
                 if (moveFocus) cancel.Focus();
                 start.IsEnabled = false;
+                duration.IsEnabled = false;
+                Get<Button>("PerformanceReport").IsEnabled = false;
                 start.Visibility = Visibility.Collapsed;
                 Get<TextBlock>("PerformanceCopyFeedback").Text = "";
                 intro.Text = lastPerformanceResult == null ? "Continuez l’activité qui ralentit le PC."
                     : "Le dernier bilan reste consultable pendant ce relevé.";
-                feedback.Text = "Préparation du relevé…";
+                feedback.Text = "Préparation de la capture…";
                 bar.Value = 0;
-                bar.Maximum = PerformanceDiagnosis.DurationSeconds;
+                bar.Maximum = seconds;
                 bar.IsIndeterminate = true;
                 bar.Visibility = Visibility.Visible;
                 var progress = new Progress<int>(elapsed => {
                     if (performanceRun != stop || stop.IsCancellationRequested) return;
                     bar.IsIndeterminate = false;
                     bar.Value = elapsed;
-                    int remaining = PerformanceDiagnosis.DurationSeconds - elapsed;
+                    int remaining = seconds - elapsed;
                     feedback.Text = remaining == 0 ? "Lecture des résultats…" : remaining == 1
                         ? "Mesure en cours · encore 1 seconde" : "Mesure en cours · encore " + remaining + " secondes";
                 });
@@ -80,10 +87,10 @@ namespace AtelierPC
                 bool completed = false;
                 try
                 {
-                    var measured = await Task.Run(() => PerformanceDiagnosis.Measure(stop.Token, progress), stop.Token);
+                    var measured = await Task.Run(() => PerformanceDiagnosis.Measure(seconds, stop.Token, progress), stop.Token);
                     stop.Token.ThrowIfCancellationRequested();
-                    ShowPerformanceDiagnosis(measured);
                     lastPerformanceResult = measured;
+                    ShowPerformanceDiagnosis(measured);
                     feedback.Text = "";
                     entry = measured.Format();
                     completed = true;
@@ -94,10 +101,12 @@ namespace AtelierPC
                 {
                     performanceRun = null;
                     bool restoreFocus = cancel.IsKeyboardFocusWithin && Get<StackPanel>("PerformanceView").IsVisible;
-                    start.Content = "Relancer la mesure";
-                    intro.Text = lastPerformanceResult == null ? "Quand le PC ralentit, lancez un relevé de trois secondes."
+                    start.Content = lastPerformanceResult == null ? "Lancer la capture" : "Nouvelle capture";
+                    intro.Text = lastPerformanceResult == null ? "Lancez la capture au moment où le PC ralentit."
                         : "Ce bilan figure dans le rapport d’intervention de la session.";
                     start.IsEnabled = true;
+                    duration.IsEnabled = true;
+                    Get<Button>("PerformanceReport").IsEnabled = true;
                     start.Visibility = Visibility.Visible;
                     bar.Visibility = Visibility.Collapsed;
                     bar.IsIndeterminate = false;
@@ -127,10 +136,26 @@ namespace AtelierPC
             AutomationProperties.SetName(verdict, result.Title + " · " + result.Stamp);
             Get<TextBlock>("PerformanceStamp").Text = result.Stamp;
             Get<ItemsControl>("PerformanceFindings").ItemsSource = result.Findings.OrderByDescending(f => f.State).ToArray();
+            Get<Expander>("PerformanceResourceDetails").IsExpanded = result.State != FindingState.Normal;
             Get<TextBlock>("PerformanceNextStep").Text = result.NextStep;
+            Get<ComboBox>("PerformanceProcessSort").SelectedIndex = result.LowMemory ? 1 : 0;
+            ShowPerformanceProcesses();
             Get<TextBlock>("PerformanceCopyFeedback").Text = "";
             Get<Button>("PerformanceCopy").IsEnabled = true;
             Get<StackPanel>("PerformanceResult").Visibility = Visibility.Visible;
+        }
+
+        void ShowPerformanceProcesses()
+        {
+            if (lastPerformanceResult == null) return;
+            bool byMemory = Get<ComboBox>("PerformanceProcessSort").SelectedIndex == 1;
+            var rows = byMemory ? lastPerformanceResult.MemoryLeaders : lastPerformanceResult.CpuLeaders;
+            Get<ItemsControl>("PerformanceProcesses").ItemsSource = rows;
+            Get<Grid>("PerformanceProcessColumns").Visibility = rows.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            Get<TextBlock>("PerformanceProcessNote").Text = rows.Length == 0
+                ? "Aucune mesure disponible pour ce classement."
+                : byMemory ? "Les plus gourmands en mémoire physique à la fin de la capture."
+                : "Les plus actifs en moyenne, parmi les processus mesurés au début et à la fin.";
         }
 
         void CopyPerformanceDiagnosis()

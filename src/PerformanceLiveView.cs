@@ -8,7 +8,6 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
-using System.Windows.Media;
 
 namespace AtelierPC
 {
@@ -16,141 +15,169 @@ namespace AtelierPC
     {
         sealed class LiveMetric
         {
-            internal readonly Border Card;
-            readonly Grid layout;
-            readonly StackPanel plot;
-            readonly TextBlock value, detail;
-            readonly PerformanceGraph graph;
-            readonly string name, description;
+            internal readonly RadioButton Choice;
+            internal readonly PerformanceGraph Graph;
+            internal readonly string Name;
+            internal string Caption;
+            readonly string description;
+            readonly TextBlock value;
 
-            internal LiveMetric(Shell shell, string id, string name, string description, string icon, string accent, string tint)
+            internal LiveMetric(Shell shell, StackPanel view, string id, string name, string description, string accent)
             {
-                this.name = name;
+                Name = name;
                 this.description = description;
-                var heading = new DockPanel();
-                heading.Children.Add(new Border {
-                    Width = 28, Height = 28, Margin = new Thickness(0, 0, 8, 0), CornerRadius = new CornerRadius(7),
-                    Background = shell.Ink(tint), Child = shell.Glyph(icon, 15, accent)
-                });
-                var label = shell.Text(name, 15, true, "TextBrush");
-                label.VerticalAlignment = VerticalAlignment.Center;
-                heading.Children.Add(label);
-                var numbers = new StackPanel();
-                numbers.Children.Add(heading);
-                value = shell.Text("—", 32, true, "TextBrush");
-                value.Margin = new Thickness(0, 6, 0, 0);
+                var content = new StackPanel();
+                content.Children.Add(shell.Text(name, 13, true, "TextBrush"));
+                value = shell.Text("—", 23, true, accent);
                 Typography.SetNumeralAlignment(value, FontNumeralAlignment.Tabular);
-                detail = shell.Text("", 12, false, "MutedBrush");
-                numbers.Children.Add(value);
-                numbers.Children.Add(detail);
-
-                plot = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                graph = new PerformanceGraph(shell.Ink(accent), shell.Ink("LineBrush")) { Height = 72 };
-                plot.Children.Add(graph);
-                var axis = new Grid { Margin = new Thickness(1, 3, 1, 0) };
-                axis.Children.Add(shell.Text("−60 s", 11, false, "MutedBrush"));
-                var now = shell.Text("Maintenant", 11, false, "MutedBrush");
-                now.HorizontalAlignment = HorizontalAlignment.Right;
-                axis.Children.Add(now);
-                plot.Children.Add(axis);
-
-                layout = new Grid();
-                layout.ColumnDefinitions.Add(new ColumnDefinition());
-                layout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                layout.Children.Add(numbers);
-                layout.Children.Add(plot);
-                Card = shell.Card(layout);
-                Card.Padding = new Thickness(15, 13, 15, 12);
-                Card.Margin = new Thickness(4);
+                content.Children.Add(value);
+                Choice = new RadioButton {
+                    Content = content, GroupName = "PerformanceResource", Margin = new Thickness(2, 0, 2, 0),
+                    Style = (Style)view.FindResource("PerformanceMetricChoice"), ToolTip = "Afficher la courbe · " + name
+                };
+                Graph = new PerformanceGraph(shell.Ink(accent), shell.Ink("LineBrush")) { Height = 122 };
                 shell.Window.RegisterName("Live" + id + "Value", value);
-                Arrange(false);
-                Reset();
-            }
-
-            internal void Arrange(bool compact)
-            {
-                layout.ColumnDefinitions[1].Width = compact ? new GridLength(1.2, GridUnitType.Star) : GridLength.Auto;
-                Grid.SetRow(plot, compact ? 0 : 1);
-                Grid.SetColumn(plot, compact ? 1 : 0);
-                plot.Margin = compact ? new Thickness(12, 0, 0, 0) : new Thickness(0, 14, 0, 0);
+                shell.Window.RegisterName("Live" + id + "Choice", Choice);
             }
 
             internal void Reset()
             {
-                graph.Clear();
-                value.Text = "—";
-                detail.Text = "Première mesure…";
-                AutomationProperties.SetName(value, name + " · " + detail.Text);
+                Graph.Clear();
+                Show("—", "Première mesure…");
             }
 
-            internal void Update(double seconds, double? percent, string caption = null)
+            internal void Update(double seconds, double? percent, string detail = null)
             {
-                graph.Append(seconds, percent);
-                value.Text = percent.HasValue ? percent.Value.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) + " %" : "—";
-                detail.Text = percent.HasValue ? caption ?? description : "Mesure indisponible";
-                AutomationProperties.SetName(value, name + " · " + value.Text + " · " + detail.Text);
+                Graph.Append(seconds, percent);
+                Show(percent.HasValue ? percent.Value.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) + " %" : "—",
+                    percent.HasValue ? detail ?? description : "Mesure indisponible");
+            }
+
+            void Show(string number, string detail)
+            {
+                value.Text = number;
+                Caption = detail;
+                AutomationProperties.SetName(Choice, Name + " · " + number + " · " + detail);
             }
         }
 
-        LiveMetric cpuMetric, memoryMetric, diskMetric;
+        LiveMetric cpuMetric, memoryMetric, diskMetric, selectedMetric;
         CancellationTokenSource liveSession;
+        readonly Stopwatch liveClock = new Stopwatch();
+        TextBlock liveCaption, liveStatus;
+        Button livePause;
 
         void AddLivePerformance(StackPanel view)
         {
-            var heading = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-            heading.Children.Add(Text("Activité en direct", 20, true, "TextBrush"));
-            var scale = Text("1 relevé par seconde  ·  Échelle de 0 à 100 %", 12, false, "MutedBrush");
-            scale.VerticalAlignment = VerticalAlignment.Center;
-            scale.Margin = new Thickness(12, 3, 0, 0);
-            heading.Children.Add(scale);
-            view.Children.Add(heading);
-            cpuMetric = new LiveMetric(this, "Cpu", "Processeur", "Temps processeur utilisé", "\uE950", "#3656B8", "#ECF0FD");
-            memoryMetric = new LiveMetric(this, "Memory", "Mémoire", "Mémoire physique utilisée", "\uE964", "#7851AD", "#F2ECFA");
-            diskMetric = new LiveMetric(this, "Disk", "Disque", "Temps actif du volume " + PerformanceSampler.WindowsVolume,
-                "\uEDA2", "#16756C", "#E5F4EF");
-            var cards = new UniformGrid { Columns = 3, Margin = new Thickness(-4, 0, -4, 14) };
-            foreach (var metric in new[] { cpuMetric, memoryMetric, diskMetric }) cards.Children.Add(metric.Card);
-            cards.SizeChanged += delegate {
-                bool compact = cards.ActualWidth < 620;
-                cards.Columns = compact ? 1 : 3;
-                cpuMetric.Arrange(compact);
-                memoryMetric.Arrange(compact);
-                diskMetric.Arrange(compact);
-            };
-            view.Children.Add(cards);
+            var panel = new StackPanel();
+            view.Children.Add(Card(panel));
+            var heading = new DockPanel { Margin = new Thickness(0, 0, 0, 13) };
+            livePause = ActionButton("Figer le suivi", delegate {
+                if (liveSession == null)
+                {
+                    foreach (var metric in new[] { cpuMetric, memoryMetric, diskMetric })
+                        metric.Graph.Append(liveClock.Elapsed.TotalSeconds, null);
+                    RunLivePerformance();
+                }
+                else
+                {
+                    StopLivePerformance();
+                    livePause.Content = "Reprendre";
+                    liveStatus.Text = "Suivi figé · dernières valeurs affichées";
+                }
+            });
+            livePause.Margin = new Thickness(8, 0, 0, 0);
+            livePause.VerticalAlignment = VerticalAlignment.Center;
+            Window.RegisterName("LivePerformancePause", livePause);
+            DockPanel.SetDock(livePause, Dock.Right);
+            heading.Children.Add(livePause);
+            var titles = new StackPanel();
+            titles.Children.Add(Text("Activité en direct", 19, true, "TextBrush"));
+            liveStatus = Text("", 12, false, "MutedBrush");
+            titles.Children.Add(liveStatus);
+            heading.Children.Add(titles);
+            panel.Children.Add(heading);
+
+            cpuMetric = new LiveMetric(this, view, "Cpu", "Processeur", "Charge de l’ensemble des processeurs logiques", "#3656B8");
+            memoryMetric = new LiveMetric(this, view, "Memory", "Mémoire", "Mémoire physique utilisée", "#714BA6");
+            diskMetric = new LiveMetric(this, view, "Disk", "Disque", "Temps actif du volume " + PerformanceSampler.WindowsVolume, "#16756C");
+            var choices = new UniformGrid { Columns = 3, Margin = new Thickness(-2, 0, -2, 0) };
+            panel.Children.Add(choices);
+            liveCaption = Text("", 13, false, "MutedBrush");
+            liveCaption.Margin = new Thickness(0, 12, 0, 7);
+            panel.Children.Add(liveCaption);
+            var plot = new DockPanel();
+            var scale = new Grid { Margin = new Thickness(0, 0, 8, 0) };
+            var top = Text("100 %", 11, false, "MutedBrush");
+            top.VerticalAlignment = VerticalAlignment.Top;
+            var bottom = Text("0 %", 11, false, "MutedBrush");
+            bottom.VerticalAlignment = VerticalAlignment.Bottom;
+            bottom.HorizontalAlignment = HorizontalAlignment.Right;
+            scale.Children.Add(top);
+            scale.Children.Add(bottom);
+            plot.Children.Add(scale);
+            var traces = new Grid();
+            plot.Children.Add(traces);
+            panel.Children.Add(plot);
+            foreach (var metric in new[] { cpuMetric, memoryMetric, diskMetric })
+            {
+                choices.Children.Add(metric.Choice);
+                traces.Children.Add(metric.Graph);
+                metric.Graph.Visibility = Visibility.Collapsed;
+                metric.Choice.Checked += delegate {
+                    if (selectedMetric != null) selectedMetric.Graph.Visibility = Visibility.Collapsed;
+                    selectedMetric = metric;
+                    metric.Graph.Visibility = Visibility.Visible;
+                    liveCaption.Text = metric.Caption;
+                };
+            }
+            cpuMetric.Choice.IsChecked = true;
+            var axis = new Grid { Margin = new Thickness(38, 3, 0, 0) };
+            foreach (var tick in new[] { "−60 s", "−30 s", "Dernier relevé" })
+            {
+                var label = Text(tick, 11, false, "MutedBrush");
+                label.HorizontalAlignment = tick == "−60 s" ? HorizontalAlignment.Left :
+                    tick == "−30 s" ? HorizontalAlignment.Center : HorizontalAlignment.Right;
+                axis.Children.Add(label);
+            }
+            panel.Children.Add(axis);
         }
 
-        async void StartLivePerformance()
+        void StartLivePerformance()
         {
             if (liveSession != null) return;
-            cpuMetric.Reset();
-            memoryMetric.Reset();
-            diskMetric.Reset();
+            foreach (var metric in new[] { cpuMetric, memoryMetric, diskMetric }) metric.Reset();
+            liveCaption.Text = selectedMetric.Caption;
+            liveClock.Restart();
+            RunLivePerformance();
+        }
+
+        async void RunLivePerformance()
+        {
             using (var session = new CancellationTokenSource())
             {
                 liveSession = session;
+                livePause.Content = "Figer le suivi";
+                liveStatus.Text = "60 secondes · actualisation 1 s";
                 var token = session.Token;
-                var clock = Stopwatch.StartNew();
                 try
                 {
-                    using (var sampler = await Task.Run(() => new PerformanceSampler(true), token))
+                    using (var sampler = await Task.Run(() => new PerformanceSampler(), token))
                     {
                         bool first = true;
                         while (!token.IsCancellationRequested)
                         {
                             var sample = await Task.Run(() => sampler.Read(), token);
                             token.ThrowIfCancellationRequested();
-                            double seconds = clock.Elapsed.TotalSeconds;
+                            double seconds = liveClock.Elapsed.TotalSeconds;
                             memoryMetric.Update(seconds, sample.Memory == null ? (double?)null : sample.Memory.UsedPercent,
                                 sample.Memory == null ? null : sample.Memory.DescribeUsage());
-                            // Rate counters need two observations before they have a value.
                             if (!first)
                             {
                                 cpuMetric.Update(seconds, sample.Cpu);
                                 diskMetric.Update(seconds, sample.DiskActive);
                             }
+                            liveCaption.Text = selectedMetric.Caption;
                             first = false;
                             await Task.Delay(1000, token);
                         }
@@ -161,10 +188,11 @@ namespace AtelierPC
                 {
                     if (!token.IsCancellationRequested)
                     {
-                        double seconds = clock.Elapsed.TotalSeconds;
-                        cpuMetric.Update(seconds, null);
-                        memoryMetric.Update(seconds, null);
-                        diskMetric.Update(seconds, null);
+                        foreach (var metric in new[] { cpuMetric, memoryMetric, diskMetric })
+                            metric.Update(liveClock.Elapsed.TotalSeconds, null);
+                        liveCaption.Text = selectedMetric.Caption;
+                        livePause.Content = "Réessayer";
+                        liveStatus.Text = "Suivi interrompu";
                     }
                 }
                 finally { if (liveSession == session) liveSession = null; }

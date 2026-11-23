@@ -1,11 +1,17 @@
 # Performances du PC
 
-Dans **Système → Performances**, trois courbes affichent la charge du processeur, la mémoire utilisée et le temps d’activité du volume Windows sur les 60 dernières secondes. Le suivi démarre à l’ouverture et s’arrête quand vous quittez la page.
+Ouvrez **Système → Performances** ou **Dépannage guidé → Mon PC est lent**.
 
 ## Diagnostiquer un PC lent
 
-Vous pouvez aussi ouvrir le bilan depuis **Dépannage guidé → Mon PC est lent**. Reproduisez le ralentissement, puis cliquez sur **Lancer la mesure**. Pendant trois secondes, l’outil mesure la charge du processeur. Le bilan tient aussi compte de la mémoire physique disponible et de l’espace libre sur le volume Windows.
+1. Choisissez une durée de **5, 15 ou 30 secondes**. Lancez la capture au moment où le PC ralentit, puis poursuivez votre activité habituelle.
+2. Lisez le verdict. Les indicateurs à examiner apparaissent en premier avec un conseil. Le bilan indique la charge moyenne et le pic du processeur, la plus faible réserve de mémoire observée, le temps actif moyen et le pic du disque, ainsi que l’espace libre sur le volume Windows en fin de capture.
+3. Dans **Processus de la capture**, choisissez **Processeur** pour voir les cinq processus mesurables les plus actifs en moyenne sur la période. Choisissez **Mémoire** pour voir ceux qui occupaient le plus de mémoire physique en fin de capture. L’identifiant Windows (PID) permet de distinguer deux processus du même nom. Un tiret indique une mesure indisponible.
 
-Les ressources à examiner en premier apparaissent avec leur conseil déplié. Cliquez sur une ressource pour consulter ses valeurs et ses seuils. Après avoir suivi un conseil, relancez la mesure pour comparer les résultats dans le **Rapport d’intervention**. Vous pouvez aussi copier le bilan. Si vous annulez une nouvelle mesure, le dernier résultat reste disponible.
+Ouvrez **Détail des mesures**, puis cliquez sur un indicateur pour consulter son seuil. Le détail s’ouvre automatiquement en cas d’alerte ou de bilan partiel. **Copier ce bilan** inclut les mesures et les deux classements de processus. **Ouvrir le rapport** permet de retrouver les captures de la session. Une capture annulée conserve le dernier bilan terminé.
+
+## Observer les courbes
+
+Dans **Activité en direct**, sélectionnez **Processeur**, **Mémoire** ou **Disque** pour afficher sa courbe sur les 60 dernières secondes. Les trois valeurs restent visibles. **Figer le suivi** permet de lire la courbe pendant que les chiffres restent en place. **Reprendre** relance la collecte. Une capture peut être lancée même lorsque le suivi est figé. Quitter la page arrête la collecte et annule la capture en cours.
 
 [Retour au catalogue](../../README.md)
