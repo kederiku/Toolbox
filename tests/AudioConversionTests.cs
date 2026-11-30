@@ -177,6 +177,7 @@ namespace AtelierPC
                     "-map", "0:a", "-map", "1:a", "-c:a", "flac", "-disposition:a:0", "0", "-disposition:a:1", "default", multi }, CancellationToken.None);
                 var reading = page.LoadAsync(multi);
                 WaitForVideoPage(window, () => reading.IsCompleted);
+                CheckSingleConverterSource(window, "Audio", multi);
                 var tracks = (ComboBox)window.FindName("AudioTrack");
                 Check(save.IsEnabled && tracks.Items.Count == 2 && tracks.SelectedIndex == 1 && quality.IsEnabled,
                     "La page propose MP3 avec qualité réglable et présélectionne la piste par défaut");
@@ -188,6 +189,7 @@ namespace AtelierPC
                 WaitForVideoPage(window, () => saving.IsCompleted);
                 Check(ProbeVideo(tools, dest).SelectSingleNode("//stream/@sample_rate").Value == "44100",
                     "La copie contient la piste choisie");
+                CheckBatchActions(window, "Audio", true, false);
                 ((Button)window.FindName("AudioOpenFolder")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Check(opened == folder, "Le dossier ouvert est celui de la copie audio");
                 var before = File.ReadAllBytes(dest);
@@ -200,7 +202,8 @@ namespace AtelierPC
                 File.WriteAllText(invalid, "contenu incompatible");
                 reading = page.LoadAsync(invalid);
                 WaitForVideoPage(window, () => reading.IsCompleted);
-                Check(!save.IsEnabled && ((TextBlock)window.FindName("AudioStatus")).Text.Length > 0,
+                Check(!save.IsEnabled && ((Border)window.FindName("AudioSettings")).Visibility == Visibility.Collapsed
+                    && ((TextBlock)window.FindName("AudioStatus")).Text.Length > 0,
                     "Un fichier illisible efface l’ancienne sélection et affiche une erreur");
             }
             finally { window.Close(); SynchronizationContext.SetSynchronizationContext(previous); }

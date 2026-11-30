@@ -206,6 +206,8 @@ namespace AtelierPC
                 baseline.Details.Contains("3,25 s") && baseline.Details.Contains("8 Gio") && baseline.Details.Contains("16 Gio"),
                 "Le bilan sain situe les mesures dans le temps et invite à reproduire la lenteur");
             var loaded = new PerformanceDiagnosis(start, duration, Rate(85), Reserve(low), full, Rate(20), processes);
+            Check(loaded.NextStep == loaded.Findings.First(f => f.State == FindingState.Warning).Advice,
+                "Le verdict présente directement une piste associée à une alerte mesurée");
             Check(loaded.Advice.Contains("Processeur") && loaded.Advice.Contains("Mémoire") && loaded.Advice.Contains("Stockage"),
                 "Chaque seuil atteint fournit sa propre piste, y compris avec zéro octet libre");
             Check(loaded.Details.Contains("85 %") && loaded.Details.Contains("10 %") && loaded.Details.Contains("0 Gio"),

@@ -67,9 +67,11 @@ namespace AtelierPC
             actions.Children.Add(verify);
             actions.Children.Add(repair);
             contents.Children.Add(actions);
-            var card = Card(contents);
-            card.Margin = new Thickness(0, 0, 0, 10);
-            integrityChoices.Children.Add(card);
+            integrityChoices.Children.Add(new Border {
+                Style = (Style)integrityChoices.FindResource("ToolSection"),
+                Child = contents,
+                Margin = new Thickness(0, 0, 0, 12)
+            });
         }
 
         Button IntegrityButton(string name, IntegrityCommand command)

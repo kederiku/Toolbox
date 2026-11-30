@@ -158,7 +158,7 @@ namespace AtelierPC
             {
                 string priority = advice.Count == 1 ? Findings.First(f => f.State == FindingState.Warning).Label : advice.Count + " indicateurs";
                 Title = (partial ? "Bilan partiel · " : "") + priority + " à examiner";
-                NextStep = "";
+                NextStep = advice[0];
             }
             else
             {

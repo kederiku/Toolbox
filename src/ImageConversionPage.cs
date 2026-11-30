@@ -14,11 +14,10 @@ namespace AtelierPC
         {
             var view = Get<StackPanel>("ImageView");
             var page = new ImageConversionPage(Window);
-            return new NavigationPage("ImageNav", view, "Convertir une image", "\uEB9F",
-                "Enregistrez une copie de votre image en PNG, JPEG, WebP ou dans un autre format.") {
-                Category = "Images", OpenLabel = "Convertir une image", PrimaryAction = Get<Button>("ImageChoose"),
-                OnLeave = page.Leave
-            };
+            return page.AttachNavigation(new NavigationPage("ImageNav", view, "Convertir une image", "\uEB9F",
+                "Convertissez une ou plusieurs images en PNG, JPEG, WebP ou dans un autre format.") {
+                Category = "Images", OpenLabel = "Convertir une image"
+            });
         }
     }
 
@@ -27,8 +26,9 @@ namespace AtelierPC
         readonly Image preview;
         readonly FrameworkElement placeholder;
 
-        internal ImageConversionPage(Window owner, Action<string> showFolder = null)
-            : base(owner, "Image", "image", "des images", "Tous les fichiers|*.*", showFolder)
+        internal ImageConversionPage(Window owner, Action<string> showFolder = null,
+            Func<string, string> chooseFolder = null, Func<string[]> chooseFiles = null)
+            : base(owner, "Image", "image", "des images", "Tous les fichiers|*.*", showFolder, chooseFolder, chooseFiles)
         {
             preview = (Image)owner.FindName("ImagePreview");
             placeholder = (FrameworkElement)owner.FindName("ImagePlaceholder");
@@ -92,10 +92,10 @@ namespace AtelierPC
             return (path, overwrite, token, report) => image.Save(path, format, overwrite, token);
         }
 
-        protected override Task ConvertBatchAsync(ConversionBatch batch)
+        protected override Func<ConversionBatch, Task> GetBatchEncoder()
         {
             var format = Format;
-            return batch.ConvertAsync(() => new ImageEngine(), (engine, source, destination, report) => {
+            return batch => batch.ConvertAsync(() => new ImageEngine(), (engine, source, destination, report) => {
                 report.Report(FileProgress.Step("Lecture", 1, 3));
                 using (var image = ImageConversion.OpenWithEngine(source, batch.Token, engine))
                 {

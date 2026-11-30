@@ -6,12 +6,8 @@ namespace AtelierPC
 {
     internal static class FileWorkspace
     {
-        internal static void BindLayout(Window owner, string prefix, ListBox files)
+        internal static void RouteListScrolling(ListBox files)
         {
-            var workspace = (Grid)owner.FindName(prefix + "Workspace");
-            var source = (Border)owner.FindName(prefix + "SourcePane");
-            var settings = (Border)owner.FindName(prefix + "Settings");
-            var art = (Grid)owner.FindName(prefix + "Artwork");
             files.PreviewMouseWheel += delegate(object sender, MouseWheelEventArgs e) {
                 var inner = files.Template.FindName("PART_ScrollViewer", files) as ScrollViewer;
                 if (inner == null || e.Delta == 0) return;
@@ -22,6 +18,15 @@ namespace AtelierPC
                     RoutedEvent = Mouse.MouseWheelEvent
                 });
             };
+        }
+
+        internal static void BindLayout(Window owner, string prefix, ListBox files)
+        {
+            RouteListScrolling(files);
+            var workspace = (Grid)owner.FindName(prefix + "Workspace");
+            var source = (Border)owner.FindName(prefix + "SourcePane");
+            var settings = (Border)owner.FindName(prefix + "Settings");
+            var art = (Grid)owner.FindName(prefix + "Artwork");
             workspace.SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
                 if (!e.WidthChanged || e.NewSize.Width <= 0) return;
                 bool compact = e.NewSize.Width < 650;

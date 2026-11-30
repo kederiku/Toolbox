@@ -68,8 +68,7 @@ namespace AtelierPC
                 Get<Button>("PerformanceReport").IsEnabled = false;
                 start.Visibility = Visibility.Collapsed;
                 Get<TextBlock>("PerformanceCopyFeedback").Text = "";
-                intro.Text = lastPerformanceResult == null ? "Continuez l’activité qui ralentit le PC."
-                    : "Le dernier bilan reste consultable pendant ce relevé.";
+                intro.Text = "Continuez l’activité qui ralentit le PC. Changer de page dans Toolbox annule cette capture.";
                 feedback.Text = "Préparation de la capture…";
                 bar.Value = 0;
                 bar.Maximum = seconds;

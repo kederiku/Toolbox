@@ -41,6 +41,7 @@ namespace AtelierPC
     internal class BatchFile : INotifyPropertyChanged
     {
         public string Source { get; protected set; }
+        public string SavedPath { get; private set; }
         public string Name { get; protected set; }
         public string FileType { get; private set; }
         public BatchFileState State { get; private set; }
@@ -74,6 +75,12 @@ namespace AtelierPC
             if (state == BatchFileState.Saved) { Progress = 100; ProgressLabel = "100 %"; }
             else if (state == BatchFileState.Waiting || state == BatchFileState.Skipped) { Progress = 0; ProgressLabel = ""; }
             Notify();
+        }
+
+        internal void MarkSaved(string destination)
+        {
+            SavedPath = destination;
+            Set(BatchFileState.Saved, "Enregistré", "Copie enregistrée · " + Path.GetFileName(destination));
         }
 
         internal static void DistinguishNames(IEnumerable<BatchFile> files)
