@@ -122,6 +122,7 @@ namespace AtelierPC
             cancel.IsEnabled = !idle && !running.IsCancellationRequested;
             name.Text = batch ? batchFiles.Length + " fichiers sélectionnés" :
                 selected == null ? "Déposez " + pluralLabel + " ici" : Path.GetFileName(selected.Source);
+            name.ToolTip = selected == null ? null : selected.Source;
             choose.Content = selected == null && !batch ? "Choisir " + pluralLabel + "…" : "Changer la sélection…";
             choose.SetResourceReference(FrameworkElement.StyleProperty, selected == null && !batch ? "PrimaryAction" : "Action");
             batchList.Visibility = batch ? Visibility.Visible : Visibility.Collapsed;

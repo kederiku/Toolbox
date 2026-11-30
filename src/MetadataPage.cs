@@ -90,6 +90,7 @@ namespace AtelierPC
                 if (operation == null) return;
                 operation.Cancel();
                 cancel.IsEnabled = false;
+                status.Text = "Annulation en cours…";
             };
             drop = (Border)window.FindName("MetadataDrop");
             drop.PreviewDragOver += delegate(object sender, DragEventArgs e) {
@@ -287,16 +288,19 @@ namespace AtelierPC
         {
             bool multiple = selection.Count > 1;
             choose.IsEnabled = operation == null;
-            choose.Content = selection.Count == 0 ? "Choisir des fichiers…" : "Changer de sélection…";
+            choose.Content = selection.Count == 0 ? "Choisir des fichiers…" : "Changer la sélection…";
             choose.SetResourceReference(FrameworkElement.StyleProperty, selection.Count == 0 ? "PrimaryAction" : "Action");
             save.IsEnabled = operation == null && selection.Any(entry => entry.SelectionError == null);
             save.Content = multiple ? "Enregistrer les copies nettoyées…" : "Enregistrer une copie nettoyée…";
             name.Text = multiple ? selection.Count + " fichiers sélectionnés"
                 : selection.Count == 1 ? selection[0].Name : "Déposez vos photos et documents ici";
+            name.ToolTip = selection.Count == 1 ? selection[0].Source : null;
             outputHint.Text = "";
-            if (operation == null && savedDirectory == null && selection.Any(entry => entry.SelectionError == null))
+            if (selection.Count == 0)
+                outputHint.Text = "Choisissez un fichier pour activer le nettoyage.";
+            else if (operation == null && savedDirectory == null && selection.Any(entry => entry.SelectionError == null))
                 outputHint.Text = multiple ? "Les copies seront enregistrées dans le dossier de votre choix."
-                    : "Nom proposé · " + MetadataCleaner.CopyName(selection[0].Source);
+                    : "Nom proposé\n" + MetadataCleaner.CopyName(selection[0].Source);
             note.Visibility = selection.Any(e => e.Extension == ".docx" || e.Extension == ".xlsx" || e.Extension == ".pptx" || e.Extension == ".pdf")
                 ? Visibility.Visible : Visibility.Collapsed;
             cancel.Visibility = operation == null ? Visibility.Collapsed : Visibility.Visible;

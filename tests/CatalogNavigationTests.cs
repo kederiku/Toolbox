@@ -171,6 +171,12 @@ namespace AtelierPC
 
             ClickVisible((Button)window.FindName("CatalogGuided"));
             Check(((FrameworkElement)window.FindName("StartView")).IsVisible, "L’accueil ouvre le dépannage guidé");
+            ClickVisible((Button)window.FindName("StartReport"));
+            Check(!((Button)window.FindName("CopyReport")).IsVisible, "Le rapport vide propose une première vérification");
+            ClickVisible((Button)window.FindName("ReportGuided"));
+            Check(((FrameworkElement)window.FindName("StartView")).IsVisible, "Le rapport vide mène au choix du symptôme");
+            ClickVisible(back);
+            ClickVisible(back);
             ClickVisible(back);
             ((RadioButton)window.FindName("CatalogHardware")).IsChecked = true;
             search.Text = "*.MP3";
@@ -182,9 +188,11 @@ namespace AtelierPC
                 && grid.Children.Count > 0, "Élargir la recherche conserve l’extension saisie");
 
             search.Text = "convertir une video";
-            var first = (Button)grid.Children[0];
+            var first = Descendants(grid).OfType<Button>().First();
             Check(AutomationProperties.GetName(first) == "Convertir une vidéo" && AutomationProperties.GetName(open).Contains("Convertir une vidéo"),
                 "Le premier titre et l’action rapide correspondent à la recherche sans accents");
+            Check(((TextBlock)window.FindName("CatalogOpenLabel")).Text == AutomationProperties.GetName(open),
+                "L’ouverture rapide indique à l’écran le même outil qu’au lecteur d’écran");
             search.Focus();
             var down = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), Environment.TickCount, Key.Down)
                 { RoutedEvent = Keyboard.PreviewKeyDownEvent };

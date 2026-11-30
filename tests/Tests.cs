@@ -557,6 +557,11 @@ namespace AtelierPC
             var fixedPort = new Device(@"USB\VID_1111&PID_9999\PRIVE", "Station personnelle", 0, comPort: "COM27");
             fixture.Add(fixedPort);
             openMap(refresh);
+            ((Button)window.FindName("MapFold")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            openMap(refresh);
+            Check(!((TreeViewItem)tree.Items[0]).IsExpanded, "Actualiser conserve le groupe de rattachement indéterminé replié");
+            ((Button)window.FindName("MapExpand")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(((TreeViewItem)tree.Items[0]).IsExpanded, "Tout déplier ouvre aussi les rattachements indéterminés");
             nav("ReportNav");
             nav("CopyReport");
             Check(copied.Contains("COM27") && !copied.Contains("Station personnelle") && !copied.Contains("PRIVE"),

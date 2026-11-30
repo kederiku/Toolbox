@@ -136,6 +136,15 @@ namespace AtelierPC
                 grid.UpdateLayout();
                 var headers = DeviceTableHeaders(grid);
                 Check(headers != null, "Le tableau affiche ses en-têtes de tri");
+                grid.Measure(new Size(320, 200));
+                grid.Arrange(new Rect(0, 0, 320, 200));
+                grid.UpdateLayout();
+                Check(grid.Columns[2].Visibility == Visibility.Collapsed && grid.Columns[0].ActualWidth + grid.Columns[1].ActualWidth <= 320,
+                    "En fenêtre étroite, le nom et l’IP restent ensemble et la MAC est accessible dans la fiche");
+                grid.Measure(new Size(520, 200));
+                grid.Arrange(new Rect(0, 0, 520, 200));
+                grid.UpdateLayout();
+                Check(grid.Columns[2].Visibility == Visibility.Visible, "Agrandir la fenêtre restaure la colonne MAC");
                 Action<int> clickHeader = column => {
                     var header = (DataGridColumnHeader)headers.ItemContainerGenerator.ContainerFromIndex(column);
                     typeof(DataGridColumnHeader).GetMethod("OnClick", System.Reflection.BindingFlags.Instance |

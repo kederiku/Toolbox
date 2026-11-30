@@ -108,16 +108,19 @@ namespace AtelierPC
                 RecordUsbSnapshot(current, changes, historical != null);
                 ShowPortChanges(changes, historical != null);
                 bool compactBranches = mapItems.Count == 0 && map.HubCount + map.DeviceCount >= 16;
+                var previousUnattached = tree.Items.Cast<TreeViewItem>().FirstOrDefault(item => item.Tag == null);
+                TreeViewItem unattached = null;
                 tree.Items.Clear();
                 mapItems.Clear();
                 foreach (var host in map.Controllers) tree.Items.Add(MapRow(host, collapsed, compactBranches));
                 if (map.Unattached.Count > 0)
                 {
                     const string unknown = "Rattachement indéterminé";
-                    var separate = new TreeViewItem { Header = Text(unknown, 14, true, "MutedBrush"), IsExpanded = true };
-                    AutomationProperties.SetName(separate, unknown);
-                    foreach (var node in map.Unattached) separate.Items.Add(MapRow(node, collapsed, compactBranches));
-                    tree.Items.Add(separate);
+                    unattached = new TreeViewItem { Header = Text(unknown, 14, true, "MutedBrush"),
+                        IsExpanded = previousUnattached == null || previousUnattached.IsExpanded };
+                    AutomationProperties.SetName(unattached, unknown);
+                    foreach (var node in map.Unattached) unattached.Items.Add(MapRow(node, collapsed, compactBranches));
+                    tree.Items.Add(unattached);
                 }
                 Get<TextBlock>("MapStamp").Text = "Relevé à " + observedAt.ToString("HH:mm:ss");
                 if (tree.Items.Count == 0)
@@ -140,10 +143,21 @@ namespace AtelierPC
                 }
                 // An explicitly requested device remains visible even inside a previously folded branch.
                 var nodeToShow = (UsbNode)selection.Tag;
-                for (var parent = nodeToShow.Parent; parent != null; parent = parent.Parent)
+                var root = nodeToShow;
+                while (root.Parent != null)
                 {
+                    root = root.Parent;
                     TreeViewItem row;
-                    if (parent.Device.Id != null && mapItems.TryGetValue(parent.Device.Id, out row)) row.IsExpanded = true;
+                    if (root.Device.Id != null && mapItems.TryGetValue(root.Device.Id, out row)) row.IsExpanded = true;
+                }
+                if (unattached != null && map.Unattached.Contains(root))
+                {
+                    if (requestedMapId != null) unattached.IsExpanded = true;
+                    else if (!unattached.IsExpanded)
+                    {
+                        selection = unattached;
+                        nodeToShow = null;
+                    }
                 }
                 selection.IsSelected = true;
                 ShowMapDetail(nodeToShow);

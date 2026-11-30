@@ -20,7 +20,7 @@ namespace AtelierPC
             var page = new YoutubePage(Window);
             return new NavigationPage("YoutubeNav", Get<StackPanel>("YoutubeView"), "Télécharger une vidéo YouTube", "\uE896",
                 "Collez un lien ou un identifiant YouTube pour enregistrer la vidéo en MP4 ou sa piste audio en MP3.") {
-                Category = "Fichiers", OpenLabel = "Télécharger une vidéo YouTube",
+                Category = "Vidéos", OpenLabel = "Télécharger une vidéo YouTube",
                 PrimaryAction = Get<TextBox>("YoutubeInput"), OnLeave = page.Leave
             };
         }

@@ -38,18 +38,25 @@ namespace AtelierPC
             internal readonly NavigationPage Tool;
             internal readonly string Keywords;
             internal readonly Button Button;
+            internal readonly Grid Card;
+            internal readonly ToggleButton Favorite;
             public string Title { get { return Tool.Title; } }
             public string Icon { get { return Tool.Icon; } }
             public string Family { get { return CatalogFamily(Tool); } }
+            public string Category { get { return Tool.Category; } }
             public string Summary { get; private set; }
 
-            internal CatalogEntry(NavigationPage tool, Style style)
+            internal CatalogEntry(NavigationPage tool, Style style, Style favoriteStyle)
             {
                 Tool = tool;
                 Summary = CatalogSummary(tool);
                 Keywords = string.Join(" ", tool.Title, tool.Label, tool.OpenLabel, tool.Description, tool.Category,
                     Family, Summary, CatalogKeywords(tool));
                 Button = new Button { Content = tool.OpenLabel, Style = style, DataContext = this };
+                Favorite = new ToggleButton { Style = favoriteStyle };
+                Card = new Grid { DataContext = this, Margin = new Thickness(5, 0, 5, 10) };
+                Card.Children.Add(Button);
+                Card.Children.Add(Favorite);
                 AutomationProperties.SetName(Button, tool.Title);
                 AutomationProperties.SetHelpText(Button, tool.Description);
             }
@@ -109,10 +116,29 @@ namespace AtelierPC
         {
             var view = catalog.View;
             var style = (Style)view.FindResource("CatalogCardButton");
+            var favoriteStyle = (Style)view.FindResource("CatalogFavoriteButton");
             foreach (var tool in tools)
             {
-                var entry = new CatalogEntry(tool, style);
+                var entry = new CatalogEntry(tool, style, favoriteStyle);
                 entry.Button.Click += async delegate { await OpenCatalogEntryAsync(entry); };
+                RoutedEventHandler changeFavorite = delegate {
+                    bool selected = entry.Favorite.IsChecked == true;
+                    if (selected == entry.Tool.IsFavorite) return;
+                    var notice = Get<TextBlock>("CatalogNotice");
+                    if (!SaveToolPreference(entry.Tool, ToolPreference.Favorite, selected, notice))
+                    {
+                        entry.Favorite.IsChecked = entry.Tool.IsFavorite;
+                        return;
+                    }
+                    entry.Tool.IsFavorite = selected;
+                    Get<CheckBox>("Favorite" + entry.Tool.NavName).IsChecked = selected;
+                    FilterCatalog();
+                    if (entry.Card.Parent != null) entry.Favorite.Focus();
+                    else if (Get<UniformGrid>("CatalogGrid").Children.Count > 0) FirstCatalogResult().Favorite.Focus();
+                    else FocusCatalogSearch();
+                };
+                entry.Favorite.Checked += changeFavorite;
+                entry.Favorite.Unchecked += changeFavorite;
                 catalogEntries.Add(entry);
             }
             SelectedCatalogFamily = "";
@@ -125,20 +151,20 @@ namespace AtelierPC
             var grid = Get<UniformGrid>("CatalogGrid");
             var openFirst = Get<Button>("CatalogOpenFirst");
             openFirst.Click += async delegate {
-                if (grid.Children.Count > 0) await OpenCatalogEntryAsync((CatalogEntry)((Button)grid.Children[0]).DataContext);
+                if (grid.Children.Count > 0) await OpenCatalogEntryAsync(FirstCatalogResult());
             };
             search.PreviewKeyDown += async delegate(object sender, KeyEventArgs e) {
                 if (Keyboard.Modifiers != ModifierKeys.None || grid.Children.Count == 0) return;
-                var first = (Button)grid.Children[0];
+                var first = FirstCatalogResult();
                 if (e.Key == Key.Down)
                 {
                     e.Handled = true;
-                    first.Focus();
+                    first.Button.Focus();
                 }
                 else if (e.Key == Key.Enter && openFirst.Visibility == Visibility.Visible)
                 {
                     e.Handled = true;
-                    await OpenCatalogEntryAsync((CatalogEntry)first.DataContext);
+                    await OpenCatalogEntryAsync(first);
                 }
             };
             search.TextChanged += delegate { FilterCatalog(); };
@@ -148,6 +174,11 @@ namespace AtelierPC
             Get<Border>("CatalogSearchFrame").MouseLeftButtonDown += delegate { search.Focus(); };
             view.SizeChanged += delegate { SizeCatalog(view.ActualWidth); };
             FilterCatalog();
+        }
+
+        CatalogEntry FirstCatalogResult()
+        {
+            return (CatalogEntry)((Grid)Get<UniformGrid>("CatalogGrid").Children[0]).DataContext;
         }
 
         async Task OpenCatalogEntryAsync(CatalogEntry entry)
@@ -184,8 +215,12 @@ namespace AtelierPC
             foreach (var entry in visible.OrderBy(item => item.TitleRank(query, words)).ThenByDescending(item => item.Tool.IsFavorite))
             {
                 AutomationProperties.SetItemStatus(entry.Button, entry.Tool.IsFavorite ? "Favori" : "");
+                entry.Favorite.IsChecked = entry.Tool.IsFavorite;
+                string favoriteAction = (entry.Tool.IsFavorite ? "Retirer des favoris" : "Ajouter aux favoris") + " · " + entry.Title;
+                entry.Favorite.ToolTip = favoriteAction;
+                AutomationProperties.SetName(entry.Favorite, favoriteAction);
                 entry.Button.Tag = searching && grid.Children.Count == 0 ? "Premier résultat" : null;
-                grid.Children.Add(entry.Button);
+                grid.Children.Add(entry.Card);
             }
             int count = grid.Children.Count;
             Get<TextBlock>("CatalogHeading").Text = searching ? "Résultats" : favorites ? "Mes favoris" :
@@ -197,7 +232,8 @@ namespace AtelierPC
             openFirst.Visibility = searching && count > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (openFirst.Visibility == Visibility.Visible)
             {
-                string action = "Ouvrir « " + AutomationProperties.GetName((Button)grid.Children[0]) + " »";
+                string action = "Ouvrir « " + FirstCatalogResult().Title + " »";
+                Get<TextBlock>("CatalogOpenLabel").Text = action;
                 AutomationProperties.SetName(openFirst, action);
                 openFirst.ToolTip = action + " (Entrée)";
             }
@@ -211,7 +247,7 @@ namespace AtelierPC
         {
             Get<TextBlock>("CatalogEmpty").Text = chooseFavorites ? "Aucun favori pour le moment" : "Aucun outil trouvé";
             Get<TextBlock>("CatalogEmptyIcon").Text = chooseFavorites ? "\uE734" : "\uE721";
-            Get<TextBlock>("CatalogEmptyDetail").Text = chooseFavorites ? "Dans Paramètres, cochez les outils que vous souhaitez retrouver ici."
+            Get<TextBlock>("CatalogEmptyDetail").Text = chooseFavorites ? "Dans le catalogue, sélectionnez l’étoile d’un outil pour le retrouver ici."
                 : broaden ? "Des outils correspondent à votre recherche en dehors du filtre sélectionné."
                 : "Essayez un autre nom, un symptôme comme « PC lent » ou un format comme « MP3 ».";
             Get<Button>("CatalogBroaden").Visibility = broaden ? Visibility.Visible : Visibility.Collapsed;
