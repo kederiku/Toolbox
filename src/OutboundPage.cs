@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -21,7 +22,10 @@ namespace AtelierPC
             internal readonly bool Alert;
             internal readonly DateTime LastUtc;
             internal readonly int Revision;
-            readonly string path, domain, addresses, threat, unusual;
+            readonly string path, domain, threat, unusual;
+            internal string ProgramPath { get { return path; } }
+            internal readonly string[] Addresses;
+            readonly long? peak, normal;
             readonly int[] ports, pids;
             readonly string[] protocols;
             readonly bool learning, checkedSource;
@@ -55,19 +59,26 @@ namespace AtelierPC
                 learning = row.Learning;
                 checkedSource = row.ReputationChecked;
                 bytes = row.Bytes;
+                peak = row.PeakFiveMinuteBytes;
+                normal = row.ProgramReferenceBytes;
                 first = row.FirstUtc;
                 ports = row.Ports.ToArray();
                 pids = row.Pids.ToArray();
                 protocols = row.Protocols.ToArray();
-                addresses = string.Join(", ", row.Addresses.OrderBy(x => x));
-                Search = string.Join(" ", Program, row.Path, Destination, addresses);
+                Addresses = row.Addresses.OrderBy(x => x, StringComparer.Ordinal).ToArray();
+                Search = string.Join(" ", Program, row.Path, Destination, string.Join(" ", Addresses));
+            }
+
+            internal OutboundComparisonDetail Compare(OutboundComparison baseline, bool partial)
+            {
+                return baseline.Describe(path, Destination, first, peak, partial, normal);
             }
 
             internal string Facts()
             {
                 var facts = new List<string> {
                     path ?? Program,
-                    (domain == null ? "Domaine indéterminé" : domain + " (domaine associé par DNS)") + " · IP " + addresses,
+                    (domain == null ? "Domaine indéterminé" : domain + " (domaine associé par DNS)") + " · IP " + string.Join(", ", Addresses),
                     string.Join(", ", protocols.OrderBy(x => x)) + " · Ports " + string.Join(", ", ports.OrderBy(x => x)) +
                         " · PID " + string.Join(", ", pids.OrderBy(x => x)),
                     "Du " + first.ToLocalTime().ToString("dd/MM HH:mm:ss") + " au " + LastUtc.ToLocalTime().ToString("dd/MM HH:mm:ss") +
@@ -104,10 +115,15 @@ namespace AtelierPC
         readonly Button start, stop, clear;
         readonly TextBox filter;
         readonly CheckBox alerts;
+        readonly OutboundIpPanel ipPanel;
         List<OutboundSession> previous = new List<OutboundSession>();
         readonly List<OutboundSession> unsaved = new List<OutboundSession>();
         readonly Dictionary<OutboundRow, Line> display = new Dictionary<OutboundRow, Line>();
+        readonly Dictionary<string, long> programTotals = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
         OutboundSession displayedSession;
+        OutboundComparison comparison;
+        TimeSpan? displayedDuration;
+        bool displayedPartial, refreshingTable, refreshingSessions;
         OutboundMonitor monitor;
         CancellationTokenSource cancellation;
         Task work;
@@ -116,12 +132,14 @@ namespace AtelierPC
         internal bool IsBusy { get { return work != null; } }
 
         internal OutboundPage(Window window, OutboundHistory history,
-            Action<Action<OutboundEvent>, Action<DateTime, DateTime>, Action, CancellationToken> capture, Func<OutboundReputation> reputation = null)
+            Action<Action<OutboundEvent>, Action<DateTime, DateTime>, Action, CancellationToken> capture, Func<OutboundReputation> reputation = null,
+            Func<IPAddress, string> reverse = null, Action<Uri> browse = null)
         {
             this.window = window;
             this.history = history;
             this.capture = capture;
             this.reputation = reputation ?? (() => new OutboundReputation(Path.Combine(history.DirectoryPath, "Listes")));
+            ipPanel = new OutboundIpPanel(window, new OutboundIpDatabase(Path.Combine(history.DirectoryPath, "IdentificationIP")), reverse, browse);
             start = Find<Button>("OutboundStart");
             stop = Find<Button>("OutboundStop");
             clear = Find<Button>("OutboundClear");
@@ -139,11 +157,11 @@ namespace AtelierPC
             start.Click += async delegate { await Start(); };
             stop.Click += delegate { Stop(); };
             clear.Click += async delegate { await Clear(); };
-            sessions.SelectionChanged += delegate { Render(true); };
+            sessions.SelectionChanged += delegate { if (!refreshingSessions) Render(true); };
             filter.TextChanged += delegate { Render(true); };
             alerts.Checked += delegate { Render(true); };
             alerts.Unchecked += delegate { Render(true); };
-            table.SelectionChanged += delegate { ShowSelection(table.SelectedItem as Line); };
+            table.SelectionChanged += delegate { if (!refreshingTable) ShowSelection(table.SelectedItem as Line); };
             Find<StackPanel>("OutboundView").SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
                 if (e.WidthChanged && e.NewSize.Width > 0) SizeResults(e.NewSize.Width);
             };
@@ -179,6 +197,7 @@ namespace AtelierPC
         void ShowSelection(Line line)
         {
             Find<StackPanel>("OutboundSelection").Visibility = line == null ? Visibility.Collapsed : Visibility.Visible;
+            ipPanel.SetAddresses(line == null ? null : line.Addresses);
             if (line == null) { detail.Text = ""; return; }
             Find<TextBlock>("OutboundSelectedName").Text = line.Program + " vers " + line.Destination;
             var box = Find<Border>("OutboundReasonBox");
@@ -187,6 +206,15 @@ namespace AtelierPC
             detail.Foreground = (Brush)window.FindResource(line.Alert ? "WarningBrush" : "TextBrush");
             detail.Text = line.Reasons();
             Find<TextBlock>("OutboundFacts").Text = line.Facts();
+            var info = line.Compare(comparison, displayedPartial);
+            long total;
+            string path = line.ProgramPath;
+            var totalLabel = Find<TextBlock>("OutboundProgramTotal");
+            string totalText = path != null && programTotals.TryGetValue(path, out total) ? comparison.ProgramTotal(path, total, displayedPartial, displayedDuration) : null;
+            totalLabel.Text = totalText ?? "";
+            totalLabel.Visibility = totalText == null ? Visibility.Collapsed : Visibility.Visible;
+            Find<TextBlock>("OutboundComparisonVolume").Text = info.Volume;
+            Find<TextBlock>("OutboundComparisonVisits").Text = string.Join(" ", new[] { info.FirstSeen, info.Frequency }.Where(s => !string.IsNullOrEmpty(s)));
         }
 
         internal async Task Open()
@@ -217,6 +245,7 @@ namespace AtelierPC
             open = false;
             generation++;
             timer.Stop();
+            ipPanel.Leave();
             Stop();
         }
 
@@ -281,8 +310,15 @@ namespace AtelierPC
 
         void ShowHistory()
         {
-            sessions.ItemsSource = previous.ToArray();
-            sessions.SelectedIndex = previous.Count == 0 ? -1 : 0;
+            // Replacing ItemsSource clears the ComboBox before it selects the completed session.
+            // Render once to keep the very same row and IP selected when live capture stops.
+            refreshingSessions = true;
+            try
+            {
+                sessions.ItemsSource = previous.ToArray();
+                sessions.SelectedIndex = previous.Count == 0 ? -1 : 0;
+            }
+            finally { refreshingSessions = false; }
             sessions.IsEnabled = previous.Count != 0;
             clear.IsEnabled = previous.Count != 0 || !string.IsNullOrEmpty(history.ReadWarning);
             start.IsEnabled = true;
@@ -305,11 +341,18 @@ namespace AtelierPC
             string query = filter.Text.Trim();
             bool alertsOnly = alerts.IsChecked == true;
             Action<OutboundSession> read = delegate(OutboundSession session) {
+                programTotals.Clear();
                 if (session == null) return;
                 active = true;
                 listStatus = session.Sources;
                 partial = session.Partial;
-                if (displayedSession != session) { display.Clear(); displayedSession = session; }
+                displayedDuration = monitor == null ? session.EndUtc - session.StartUtc : (TimeSpan?)null;
+                if (displayedSession != session)
+                {
+                    display.Clear();
+                    displayedSession = session;
+                    comparison = session.Comparison ?? new OutboundComparison(session.StartUtc, previous);
+                }
                 lines = new Line[session.Rows.Count];
                 for (int i = 0; i < session.Rows.Count; i++)
                 {
@@ -317,6 +360,12 @@ namespace AtelierPC
                     Line line;
                     if (!display.TryGetValue(row, out line) || line.Revision != row.Revision) display[row] = line = new Line(row);
                     lines[i] = line;
+                    if (!string.IsNullOrEmpty(row.Path))
+                    {
+                        long sent;
+                        programTotals.TryGetValue(row.Path, out sent);
+                        programTotals[row.Path] = sent + row.Bytes;
+                    }
                 }
             };
             if (monitor != null)
@@ -334,8 +383,15 @@ namespace AtelierPC
             else lines = lines.Where(l => (!alertsOnly || l.Alert) &&
                 (query.Length == 0 || l.Search.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0))
                 .OrderByDescending(l => l.Alert).ThenByDescending(l => l.LastUtc).ToArray();
-            table.ItemsSource = lines;
-            if (old != null) table.SelectedItem = lines.FirstOrDefault(l => l.Source == old.Source);
+            displayedPartial = partial;
+            refreshingTable = true;
+            try
+            {
+                table.ItemsSource = lines;
+                if (old != null) table.SelectedItem = lines.FirstOrDefault(l => l.Source == old.Source);
+            }
+            finally { refreshingTable = false; }
+            ShowSelection(table.SelectedItem as Line);
             bool hasSession = monitor != null || selected != null;
             Find<Grid>("OutboundFilters").Visibility = hasSession ? Visibility.Visible : Visibility.Collapsed;
             alerts.Visibility = hasSession ? Visibility.Visible : Visibility.Collapsed;

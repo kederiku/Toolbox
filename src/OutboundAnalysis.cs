@@ -23,6 +23,7 @@ namespace AtelierPC
         [DataMember] public string Destination { get; internal set; }
         [DataMember] public string Domain { get; internal set; }
         [DataMember] public long Bytes { get; internal set; }
+        [DataMember(EmitDefaultValue = false)] internal long? PeakFiveMinuteBytes, ProgramReferenceBytes;
         [DataMember] internal DateTime FirstUtc, LastUtc, KnownSinceUtc;
         [DataMember] internal HashSet<string> Addresses = new HashSet<string>();
         [DataMember] internal HashSet<int> Pids = new HashSet<int>(), Ports = new HashSet<int>();
@@ -70,6 +71,7 @@ namespace AtelierPC
         [DataMember] internal string Sources;
         [DataMember] internal List<OutboundRow> Rows = new List<OutboundRow>();
         [DataMember] internal List<OutboundSample> Samples = new List<OutboundSample>();
+        internal OutboundComparison Comparison;
         public override string ToString()
         {
             return StartUtc.ToLocalTime().ToString("dd/MM/yyyy à HH:mm:ss") + " · " + DestinationCount(Rows.Count);
@@ -93,8 +95,7 @@ namespace AtelierPC
     internal sealed class OutboundAnalysis
     {
         const long Window = TimeSpan.TicksPerMinute * 5;
-        readonly Dictionary<string, DateTime> known = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
-        readonly Dictionary<string, long> reference = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        readonly OutboundComparison comparison;
         readonly Dictionary<string, OutboundRow> rows = new Dictionary<string, OutboundRow>(StringComparer.OrdinalIgnoreCase);
         // Only destinations eligible for an alert need a rolling total.
         sealed class RollingVolume
@@ -127,28 +128,11 @@ namespace AtelierPC
 
         internal OutboundAnalysis(DateTime start, IList<OutboundSession> history)
         {
-            Session = new OutboundSession { StartUtc = start, EndUtc = start };
-            DateTime cutoff = start.AddDays(-30);
-            foreach (var old in history)
-                foreach (var row in old.Rows.Where(r => !string.IsNullOrEmpty(r.Path)))
-                {
-                    if (row.LastUtc < cutoff) continue;
-                    string key = Key(row.Path, row.Destination);
-                    DateTime previous;
-                    DateTime first = row.KnownSinceUtc < cutoff ? cutoff : row.KnownSinceUtc;
-                    if (!known.TryGetValue(key, out previous) || first < previous) known[key] = first;
-                }
-            var samples = history.SelectMany(h => h.Samples.Where(s => s.EndUtc >= cutoff)
-                .Select(s => new { Sample = s, Session = h.StartUtc }));
-            foreach (var group in samples.GroupBy(x => x.Sample.Path, StringComparer.OrdinalIgnoreCase))
-            {
-                long[] values = group.Select(x => x.Sample.Bytes).OrderBy(n => n).ToArray();
-                if (values.Length >= 12 && group.Select(x => x.Session).Distinct().Skip(1).Any())
-                    reference[group.Key] = values[(int)Math.Ceiling(values.Length * .9) - 1];
-            }
+            comparison = new OutboundComparison(start, history);
+            Session = new OutboundSession { StartUtc = start, EndUtc = start, Comparison = comparison };
         }
 
-        static string Key(string program, string destination) { return program + "\0" + destination; }
+        internal static string Key(string program, string destination) { return program + "\0" + destination; }
 
         internal OutboundRow Observe(OutboundEvent item)
         {
@@ -159,15 +143,15 @@ namespace AtelierPC
             string destination = domain ?? address;
             string program = string.IsNullOrEmpty(item.Path) ? "#" + item.Pid + "/" + item.ProcessStartUtcTicks : item.Path;
             string key = Key(program, destination);
-            long normal = 0;
-            bool trained = item.Path != null && reference.TryGetValue(item.Path, out normal);
+            long normal;
+            bool trained = comparison.TryReference(item.Path, out normal);
             OutboundRow row;
             if (!rows.TryGetValue(key, out row))
             {
-                DateTime first;
-                if (!known.TryGetValue(key, out first)) first = item.Utc;
                 row = new OutboundRow { Path = item.Path, Program = item.Name, Destination = destination, Domain = domain,
-                    FirstUtc = item.Utc, LastUtc = item.Utc, KnownSinceUtc = first, Learning = !trained };
+                    FirstUtc = item.Utc, LastUtc = item.Utc, KnownSinceUtc = comparison.KnownSince(key, item.Utc), Learning = !trained,
+                    PeakFiveMinuteBytes = string.IsNullOrEmpty(item.Path) ? (long?)null : 0,
+                    ProgramReferenceBytes = trained ? (long?)normal : null };
                 rows.Add(key, row);
                 Session.Rows.Add(row);
             }
@@ -191,7 +175,9 @@ namespace AtelierPC
             if (!training.TryGetValue(bucket, out totals)) training[bucket] = totals = new Dictionary<OutboundRow, long>();
             long bytes;
             totals.TryGetValue(row, out bytes);
-            totals[row] = bytes + item.Bytes;
+            bytes += item.Bytes;
+            totals[row] = bytes;
+            if (bytes > row.PeakFiveMinuteBytes.GetValueOrDefault()) row.PeakFiveMinuteBytes = bytes;
             if (trained && row.Unusual == null && item.Utc < row.KnownSinceUtc.AddDays(1))
                 CheckWindow(row, item, normal);
             return row;
@@ -221,6 +207,7 @@ namespace AtelierPC
 
         internal OutboundSession Finish(DateTime end)
         {
+            Session.Comparison = null;
             Session.EndUtc = end < Session.StartUtc ? Session.StartUtc : end;
             Session.Samples.Clear();
             foreach (var bucket in training)

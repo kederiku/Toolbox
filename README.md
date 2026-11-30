@@ -16,7 +16,7 @@ Toolbox réunit 15 outils en français pour Windows 10 et 11. Double-cliquez sur
 - [Test de débit Internet](docs/outils/test-debit.md) — Mesurer la réception, l’envoi et la latence, puis comparer les essais.
 - [Dépannage réseau](docs/outils/depannage-reseau.md) — Trouver la cause d’un problème de connexion et appliquer la correction proposée.
 - [Appareils du réseau](docs/outils/appareils-reseau.md) — Identifier les appareils du réseau local et compléter leurs noms depuis la box.
-- [Connexions sortantes](docs/outils/connexions-sortantes.md) — Voir où un programme envoie des données et repérer une destination signalée ou un volume inhabituel.
+- [Connexions sortantes](docs/outils/connexions-sortantes.md) — Identifier le pays et l’opérateur d’une IP, comparer les envois d’un programme entre sessions et repérer les destinations signalées.
 
 ### Système
 

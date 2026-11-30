@@ -32,6 +32,9 @@ namespace AtelierPC
             try
             {
                 CheckOutboundAnalysis();
+                CheckOutboundComparison();
+                CheckOutboundIpDatabase();
+                CheckOutboundIpActions();
                 CheckOutboundReputation();
                 CheckOutboundCapture();
                 CheckOutboundPage();
