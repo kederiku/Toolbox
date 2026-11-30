@@ -12,6 +12,15 @@ namespace AtelierPC
     {
         static void CheckUpdateNotice()
         {
+            var shell = new Shell(() => new System.Collections.Generic.List<Device>());
+            try
+            {
+                ShowNavigationWindow(shell.Window);
+                Check(shell.Updates.TryCloseForUpdate() && !shell.Window.IsVisible,
+                    "La fenêtre de production au repos peut se fermer pour installer la mise à jour");
+            }
+            finally { if (shell.Window.IsVisible) shell.Window.Close(); }
+
             Window window;
             using (var stream = typeof(App).Assembly.GetManifestResourceStream("AtelierPC.Fenetre.xaml"))
                 window = (Window)XamlReader.Load(stream);
