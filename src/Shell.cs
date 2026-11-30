@@ -63,6 +63,13 @@ namespace AtelierPC
             Get<StackPanel>("MapPage").SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
                 if (e.WidthChanged) SizeMapLayout(e.NewSize.Width);
             };
+            Get<Button>("MapExpand").Click += delegate {
+                foreach (TreeViewItem root in Get<TreeView>("MapTree").Items) root.ExpandSubtree();
+            };
+            Get<Button>("MapFold").Click += delegate {
+                foreach (var row in mapItems.Values.Distinct()) row.IsExpanded = false;
+                foreach (TreeViewItem root in Get<TreeView>("MapTree").Items) root.IsExpanded = false;
+            };
             Get<TreeView>("MapTree").SelectedItemChanged += delegate {
                 var item = Get<TreeView>("MapTree").SelectedItem as TreeViewItem;
                 ShowMapDetail(item == null ? null : item.Tag as UsbNode);

@@ -360,7 +360,7 @@
         <Setter Property="AutomationProperties.ItemStatus" Value="{Binding Status}"/>
         <Setter Property="AutomationProperties.HelpText" Value="{Binding Details}"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-          <Border x:Name="Row" Background="Transparent" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="4,10,4,9">
+          <Border x:Name="Row" Background="Transparent" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="6,7,6,7">
             <ContentPresenter/>
           </Border>
           <ControlTemplate.Triggers>
@@ -386,16 +386,18 @@
               <TextBlock x:Name="StateText" Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
             </DockPanel>
           </Border>
-          <DockPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,5,0,0">
+          <DockPanel x:Name="ProgressLine" Visibility="Collapsed" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,5,0,0">
             <TextBlock DockPanel.Dock="Right" Text="{Binding ProgressLabel}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="8,0,0,0"/>
             <ProgressBar x:Name="FileProgress" Height="4" Minimum="0" Maximum="100" Value="{Binding Progress, Mode=OneWay}"
                          IsIndeterminate="{Binding IsIndeterminate}" Foreground="{StaticResource AccentBrush}" Background="{StaticResource LineBrush}"
                          BorderThickness="0" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}"/>
           </DockPanel>
-          <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Details}" Style="{StaticResource ConverterMessage}" Margin="0,4,0,0"/>
+          <TextBlock x:Name="FileDetails" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Details}" Style="{StaticResource ConverterMessage}" Margin="0,4,0,0"/>
         </Grid>
         <DataTemplate.Triggers>
+          <DataTrigger Binding="{Binding Details}" Value=""><Setter TargetName="FileDetails" Property="Visibility" Value="Collapsed"/></DataTrigger>
           <DataTrigger Binding="{Binding State}" Value="Running">
+            <Setter TargetName="ProgressLine" Property="Visibility" Value="Visible"/>
             <Setter TargetName="StateBadge" Property="Background" Value="{StaticResource AccentSoftBrush}"/>
             <Setter TargetName="StateGlyph" Property="Text" Value="&#xE895;"/>
             <Setter TargetName="StateGlyph" Property="Foreground" Value="{StaticResource AccentBrush}"/>
@@ -738,7 +740,11 @@
               <Border Style="{StaticResource Card}" Padding="0" VerticalAlignment="Top">
                 <StackPanel>
                   <Border Padding="16,12" BorderThickness="0,0,0,1" BorderBrush="{StaticResource LineBrush}">
-                    <TextBlock Text="Arborescence" FontSize="17" FontWeight="SemiBold"/>
+                    <WrapPanel VerticalAlignment="Center">
+                      <TextBlock Text="Arborescence" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      <Button x:Name="MapExpand" Content="Tout déplier" Style="{StaticResource Action}" Padding="7,3" Margin="0,2,5,2"/>
+                      <Button x:Name="MapFold" Content="Tout replier" Style="{StaticResource Action}" Padding="7,3" Margin="0,2"/>
+                    </WrapPanel>
                   </Border>
                   <TreeView x:Name="MapTree" BorderThickness="0" Padding="0" Margin="5,6" MaxHeight="470" Background="Transparent"
                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
