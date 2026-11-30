@@ -27,7 +27,7 @@ namespace AtelierPC
                 Check(back != null && !back.IsEnabled, "Le catalogue initial n’a pas de page précédente");
                 Action<string> click = name => ClickVisible((Button)window.FindName(name));
                 Func<int> cardCount = () => Descendants(cards).OfType<Button>().Count(b => b.IsVisible);
-                Check(cardCount() == 14, "Les quatorze outils peuvent être ouverts depuis le catalogue initial");
+                Check(cardCount() == 15, "Les quinze outils peuvent être ouverts depuis le catalogue initial");
                 var families = Descendants(cards).OfType<TextBlock>().Select(label => label.Text).ToArray();
                 Check(new[] { "Matériel", "Réseau", "Système", "Fichiers" }.All(families.Contains),
                     "Le catalogue présente un intertitre visible par famille");
@@ -43,7 +43,7 @@ namespace AtelierPC
                 CheckCatalogDiscovery(window);
                 foreach (var group in new[] {
                     new { Filter = "MenuFamilyMateriel", Count = 2, Tool = "Ouvrir la carte USB" },
-                    new { Filter = "MenuFamilyReseau", Count = 3, Tool = "Ouvrir le dépannage réseau" },
+                    new { Filter = "MenuFamilyReseau", Count = 4, Tool = "Ouvrir le dépannage réseau" },
                     new { Filter = "MenuFamilySysteme", Count = 2, Tool = "Ouvrir les vérifications" },
                     new { Filter = "MenuFamilyFichiers", Count = 7, Tool = "Télécharger une vidéo YouTube" }
                 })
@@ -60,7 +60,7 @@ namespace AtelierPC
                 Check(cardCount() == 0 && ((TextBlock)window.FindName("CatalogEmpty")).IsVisible,
                     "Une recherche sans correspondance présente l’état vide");
                 click("CatalogReset");
-                Check(search.Text.Length == 0 && cardCount() == 14 && Equals(compactFilter.SelectedValue, ""),
+                Check(search.Text.Length == 0 && cardCount() == 15 && Equals(compactFilter.SelectedValue, ""),
                     "Afficher tous les outils enlève la recherche et le filtre de famille");
                 compactFilter.SelectedValue = "Fichiers";
                 search.Text = "youtube";
@@ -154,7 +154,7 @@ namespace AtelierPC
 
                 ClickVisible(FindAction(cards, "Convertir une vidéo"));
                 click("CrumbHome");
-                Check(catalog.IsVisible && search.Text.Length == 0 && cardCount() == 14,
+                Check(catalog.IsVisible && search.Text.Length == 0 && cardCount() == 15,
                     "La commande du catalogue complet réinitialise la recherche et la famille");
                 search.Text = "EXIF";
                 click("BackNav");
@@ -230,8 +230,8 @@ namespace AtelierPC
             Check(((FrameworkElement)window.FindName("VideoView")).IsVisible, "Le bouton Ouvrir mène au même outil");
             ClickVisible(back);
             ClickVisible((Button)window.FindName("CatalogClear"));
-            Check(!open.IsVisible && count.Text == "14 outils" && Descendants(grid).OfType<Button>().Count() == 14,
-                "Effacer rétablit le compteur et les quatorze outils");
+            Check(!open.IsVisible && count.Text == "15 outils" && Descendants(grid).OfType<Button>().Count() == 15,
+                "Effacer rétablit le compteur et les quinze outils");
         }
 
         static void ShowNavigationWindow(Window window)

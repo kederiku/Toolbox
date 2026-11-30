@@ -27,9 +27,17 @@ namespace AtelierPC
         [STAThread]
         static int Main(string[] args)
         {
+            if (args.Length != 0 && args[0] == OutboundCapture.Command) return OutboundCapture.Worker(args);
             if (args.Length == 1 && args[0] == PdfWatermarkPreview.Command) return PdfWatermarkPreview.RunWorker();
             try
             {
+                CheckOutboundAnalysis();
+                CheckOutboundComparison();
+                CheckOutboundIpDatabase();
+                CheckOutboundIpActions();
+                CheckOutboundReputation();
+                CheckOutboundCapture();
+                CheckOutboundPage();
                 CheckUpdateRelease();
                 CheckUpdateInstaller();
                 CheckUpdateNotice();

@@ -2,7 +2,7 @@
 
 **[Télécharger Toolbox.exe pour Windows](https://github.com/kederiku/Toolbox/releases/latest/download/Toolbox.exe)**
 
-Toolbox réunit 14 outils en français pour Windows 10 et 11. Double-cliquez sur **Toolbox.exe** pour ouvrir le catalogue. L’application est portable et vous pouvez copier l’exécutable seul sur un autre PC Windows.
+Toolbox réunit 15 outils en français pour Windows 10 et 11. Double-cliquez sur **Toolbox.exe** pour ouvrir le catalogue. L’application est portable et vous pouvez copier l’exécutable seul sur un autre PC Windows.
 
 ## Catalogue des outils
 
@@ -16,6 +16,7 @@ Toolbox réunit 14 outils en français pour Windows 10 et 11. Double-cliquez sur
 - [Test de débit Internet](docs/outils/test-debit.md) — Mesurer la réception, l’envoi et la latence, puis comparer les essais.
 - [Dépannage réseau](docs/outils/depannage-reseau.md) — Trouver la cause d’un problème de connexion et appliquer la correction proposée.
 - [Appareils du réseau](docs/outils/appareils-reseau.md) — Identifier les appareils du réseau local et compléter leurs noms depuis la box.
+- [Connexions sortantes](docs/outils/connexions-sortantes.md) — Identifier le pays et l’opérateur d’une IP, comparer les envois d’un programme entre sessions et repérer les destinations signalées.
 
 ### Système
 
@@ -34,7 +35,7 @@ Toolbox réunit 14 outils en français pour Windows 10 et 11. Double-cliquez sur
 
 ## Naviguer dans Toolbox
 
-L’accueil **Tous les outils** donne accès aux 14 utilitaires. Choisissez une ligne pour ouvrir directement l’outil. Les sept outils de fichiers sont regroupés sous **Fichiers**. Les autres se trouvent sous **Matériel**, **Réseau** et **Système**.
+L’accueil **Tous les outils** donne accès aux 15 utilitaires. Choisissez une ligne pour ouvrir directement l’outil. Les sept outils de fichiers sont regroupés sous **Fichiers**. Les autres se trouvent sous **Matériel**, **Réseau** et **Système**.
 
 Utilisez **Ctrl+K** pour chercher par nom, format ou symptôme, par exemple **convertir**, **.mp3** ou **PC lent**. **Entrée** ouvre le résultat proposé et **↓** place le focus dans la liste. L’étoile de chaque ligne permet d’ajouter ou de retirer un outil des **Favoris**. Après avoir ouvert un outil, **Retour** ou **Alt+←** retrouve la recherche, le filtre et votre position dans la liste.
 

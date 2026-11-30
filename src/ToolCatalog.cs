@@ -28,6 +28,7 @@ namespace AtelierPC
     internal sealed partial class Shell
     {
         NavigationPage diagnosticPage, usbMapPage;
+        readonly OutboundPage outboundPage;
 
         NavigationPage[] CreateToolCatalog()
         {
@@ -58,7 +59,12 @@ namespace AtelierPC
                 Category = "Réseau", OpenLabel = "Voir les appareils du réseau", PrimaryAction = Get<Button>("DevicesSearch"),
                 OnOpen = delegate { devicesPage.Open(); return Task.CompletedTask; }, OnLeave = devicesPage.Leave
             };
-            return new[] { diagnosticPage, usbMapPage, speed, networkRepair, networkDevices, CreatePerformancePage(), CreateIntegrityPage(),
+            var outbound = new NavigationPage("OutboundNav", Get<StackPanel>("OutboundView"), "Connexions sortantes", "\uE968",
+                "Identifiez les programmes qui envoient des données et les destinations à examiner.") {
+                Category = "Réseau", OpenLabel = "Surveiller les connexions sortantes", PrimaryAction = Get<Button>("OutboundStart"),
+                OnOpen = delegate { return outboundPage.Open(); }, OnLeave = outboundPage.Leave
+            };
+            return new[] { diagnosticPage, usbMapPage, speed, networkRepair, networkDevices, outbound, CreatePerformancePage(), CreateIntegrityPage(),
                 CreateImagePage(), CreateVideoPage(), CreateAudioPage(), CreateYoutubePage(), CreateWatermarkPage(), CreateMetadataPage(), CreateDuplicatePage() };
         }
     }

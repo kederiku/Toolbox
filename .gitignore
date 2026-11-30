@@ -26,6 +26,20 @@
 id_rsa
 id_ed25519
 
+# Historique de Connexions sortantes copié dans le dépôt
+session-[0-9]*-????????????????????????????????.json
+capture.lock
+
+# Bases d’identification IP et listes de réputation téléchargées
+dbip-lite.idx
+dbip-update.lock
+dbip-*.tmp.gz
+dbip-country-lite-????-??.csv.gz
+dbip-asn-lite-????-??.csv.gz
+**/Listes/cert-polska.txt
+**/Listes/spamhaus-v4.json
+**/Listes/spamhaus-v6.json
+
 # Données de diagnostic et fichiers temporaires
 historique-debit.json
 outils.ini
