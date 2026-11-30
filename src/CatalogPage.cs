@@ -83,6 +83,7 @@ namespace AtelierPC
                 case "SpeedNav": return "Mesurez la latence et la vitesse de votre connexion.";
                 case "NetworkRepairNav": return "Trouvez la cause d’une panne de connexion.";
                 case "NetworkDevicesNav": return "Repérez les appareils et leur adresse IP locale.";
+                case "OutboundNav": return "Voyez où vos programmes envoient des données et quel volume quitte le PC.";
                 case "PerformanceNav": return "Capturez une lenteur et identifiez les ressources et les processus les plus sollicités.";
                 case "IntegrityNav": return "Vérifiez les fichiers système et l’image de Windows.";
                 case "ImageNav": return "Changez le format d’une image ou d’un lot de photos.";
@@ -103,6 +104,7 @@ namespace AtelierPC
                 case "PerformanceNav": return "Mon PC est lent diagnostic de lenteur CPU processeur RAM mémoire disque saturé processus capture suivi en direct";
                 case "SpeedNav": return "Ma connexion est lente";
                 case "NetworkRepairNav": return "Internet ne fonctionne plus";
+                case "OutboundNav": return "requêtes trafic site douteux malveillant exfiltration domaine IP transfert données processus surveillance";
                 case "DiagNav": return "Un appareil ne fonctionne plus";
                 case "ImageNav": return string.Join(" ", ImageOutput.Formats.Select(format => format.ToString()));
                 case "VideoNav": return string.Join(" ", VideoOutput.Formats.Select(format => format.ToString())

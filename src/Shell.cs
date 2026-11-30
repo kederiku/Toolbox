@@ -33,7 +33,7 @@ namespace AtelierPC
 
         public Shell(Func<List<Device>> scan, Action<string> copyText = null, Func<List<Device>> scanDisconnected = null,
             InternetSpeedTest speedTest = null, WindowsIntegrity integrity = null, SpeedHistory speedHistory = null,
-            string toolPreferencesPath = null)
+            string toolPreferencesPath = null, Func<Window, OutboundPage> createOutboundPage = null)
         {
             this.scan = scan;
             toolPreferences = new ToolPreferences(toolPreferencesPath);
@@ -58,7 +58,7 @@ namespace AtelierPC
             };
             WatchUsbChanges();
             UpdateNotice.WaitForTool(Window, () => busy || enabling || cleaningUsb || readingMap ||
-                performanceRun != null || speedCancellation != null || this.integrity.IsRunning);
+                performanceRun != null || speedCancellation != null || this.integrity.IsRunning || (outboundPage != null && outboundPage.IsBusy));
             Get<StackPanel>("MapPage").SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
                 if (e.WidthChanged) SizeMapLayout(e.NewSize.Width);
             };
@@ -88,6 +88,7 @@ namespace AtelierPC
                 if (enabling)
                     e.Cancel = MessageBox.Show(Window, "La réactivation est en cours. Voulez-vous quitter avant la vérification du résultat ?", "Quitter Toolbox", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes;
             };
+            outboundPage = createOutboundPage == null ? new OutboundPage(Window, new OutboundHistory(), OutboundCapture.Run) : createOutboundPage(Window);
             InitializeNavigation();
             Updates = new UpdateNotice(Window);
             SizeLayout(Window.Width);

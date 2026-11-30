@@ -18,6 +18,7 @@ namespace AtelierPC
         [STAThread]
         static int Main(string[] args)
         {
+            if (args.Length != 0 && args[0] == OutboundCapture.Command) return OutboundCapture.Worker(args);
             if (args.Length == 1 && args[0] == PdfWatermarkPreview.Command) return PdfWatermarkPreview.RunWorker();
             Thread.CurrentThread.CurrentUICulture = CultureInfo.GetCultureInfo("fr-FR");
             if (args.Length == 2 && args[0] == UsbCleanup.Command) return UsbCleanup.Run(args[1]);

@@ -974,6 +974,46 @@
               <StackPanel x:Name="SpeedHistory"/>
             </Border>
           </StackPanel>
+          <StackPanel x:Name="OutboundView" Visibility="Collapsed">
+            <Border Style="{StaticResource ToolSection}">
+              <StackPanel>
+                <WrapPanel>
+                  <Button x:Name="OutboundStart" Content="Démarrer la surveillance" Style="{StaticResource PrimaryAction}" Margin="0,0,8,4"/>
+                  <Button x:Name="OutboundStop" Content="Arrêter" Style="{StaticResource Action}" IsEnabled="False" Margin="0,0,0,4"/>
+                </WrapPanel>
+                <TextBlock Text="La surveillance s’arrête quand vous quittez cette page. Windows peut demander les droits administrateur."
+                           Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                <TextBlock x:Name="OutboundStatus" Text="Surveillance arrêtée." TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,8,0,0"/>
+              </StackPanel>
+            </Border>
+            <Label Content="_Session" Target="{Binding ElementName=OutboundSessions}" Padding="0,12,0,4" FontWeight="SemiBold"/>
+            <ComboBox x:Name="OutboundSessions" AutomationProperties.Name="Session à consulter" Padding="6,4"/>
+            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+              <StackPanel>
+                <Label Content="_Filtrer par programme, domaine ou adresse IP" Target="{Binding ElementName=OutboundFilter}" Padding="0,0,0,4"/>
+                <TextBox x:Name="OutboundFilter" Padding="6,4" AutomationProperties.Name="Filtrer les connexions"/>
+                <CheckBox x:Name="OutboundAlerts" Content="Alertes uniquement" Margin="0,8,0,8"/>
+                <DataGrid x:Name="OutboundTable" AutomationProperties.Name="Destinations observées" IsReadOnly="True"
+                          AutoGenerateColumns="False" CanUserAddRows="False" CanUserSortColumns="False" SelectionMode="Single"
+                          MinHeight="64" MaxHeight="390" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="{StaticResource LineBrush}" AlternatingRowBackground="{StaticResource CanvasBrush}">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn Header="Programme" Binding="{Binding Program}" Width="1.2*" MinWidth="100"/>
+                    <DataGridTextColumn Header="Destination" Binding="{Binding Destination}" Width="1.5*" MinWidth="120"/>
+                    <DataGridTextColumn Header="Adresse IP" Binding="{Binding Ip}" Width="*" MinWidth="95"/>
+                    <DataGridTextColumn Header="Envoyé" Binding="{Binding Sent}" Width="Auto" MinWidth="65"/>
+                    <DataGridTextColumn Header="Dernier contact" Binding="{Binding Last}" Width="Auto"/>
+                    <DataGridTextColumn Header="Signalement" Binding="{Binding Signal}" Width="1.2*" MinWidth="115"/>
+                  </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock x:Name="OutboundCount" Margin="0,7,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="OutboundDetail" Margin="0,8,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
+            <TextBlock x:Name="OutboundSources" Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+            <Button x:Name="OutboundClear" Content="Effacer l’historique local…" HorizontalAlignment="Left"
+                    Style="{StaticResource Action}" Margin="0,12,0,0"/>
+          </StackPanel>
           <StackPanel x:Name="NetworkDevicesView" Visibility="Collapsed">
             <Border Style="{StaticResource ToolSection}">
               <StackPanel>
