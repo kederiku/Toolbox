@@ -43,10 +43,10 @@ namespace AtelierPC
                     Check(original[middle + 2] - original[middle] > 28, "Filigrane PDF : aperçu du scan original en couleur");
                     source.WriteCopy(output, corner, token);
                     string repeated = Path.Combine(engine.DirectoryPath, "répété.pdf");
-                    source.WriteCopy(repeated, new WatermarkOptions("Été", true, WatermarkPosition.Center, .55, .90), token);
+                    source.WriteCopy(repeated, new WatermarkOptions("Été", true, WatermarkPosition.Center, .55, .90, WatermarkTone.Light), token);
                     using (var marked = new PdfWatermark(repeated, token))
                     {
-                        int[] changes = PdfWatermarkDifferences(source.Preview, marked.Preview);
+                        int[] changes = PdfWatermarkDifferences(source.Preview, marked.Preview, true);
                         Check(changes.All(n => n > 30), "Filigrane PDF : texte répété visible dans les quatre quadrants du scan");
                     }
                 }
@@ -88,7 +88,7 @@ namespace AtelierPC
             return pixels;
         }
 
-        static int[] PdfWatermarkDifferences(BitmapSource before, BitmapSource after)
+        static int[] PdfWatermarkDifferences(BitmapSource before, BitmapSource after, bool light = false)
         {
             Check(before.PixelWidth == after.PixelWidth && before.PixelHeight == after.PixelHeight,
                 "Filigrane PDF : géométrie conservée");
@@ -98,7 +98,8 @@ namespace AtelierPC
                 for (int x = 0; x < before.PixelWidth; x++)
                 {
                     int i = (y * before.PixelWidth + x) * 4;
-                    if (a[i + 2] - b[i + 2] > 20)
+                    // On the cream scan, white increases blue and dark grey decreases red.
+                    if ((light ? b[i] - a[i] : a[i + 2] - b[i + 2]) > 20)
                         quadrants[(y >= before.PixelHeight / 2 ? 2 : 0) + (x >= before.PixelWidth / 2 ? 1 : 0)]++;
                 }
             return quadrants;

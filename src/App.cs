@@ -26,7 +26,7 @@ namespace AtelierPC
             var app = new Application();
             var shell = new Shell(DeviceReader.Scan, toolPreferencesPath: ToolPreferences.LocalPath);
             AcknowledgeUpdateOnFirstRender(shell.Window);
-            new UpdateNotice(shell.Window).Start();
+            shell.Updates.Start();
             return app.Run(shell.Window);
         }
 

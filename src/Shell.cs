@@ -18,6 +18,7 @@ namespace AtelierPC
     internal sealed partial class Shell
     {
         public Window Window { get; private set; }
+        internal UpdateNotice Updates { get; private set; }
         readonly Func<List<Device>> scan;
         readonly Func<List<Device>> scanDisconnected;
         readonly Action<string> copyText;
@@ -82,6 +83,7 @@ namespace AtelierPC
                     e.Cancel = MessageBox.Show(Window, "La réactivation est en cours. Voulez-vous quitter avant la vérification du résultat ?", "Quitter Toolbox", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes;
             };
             InitializeNavigation();
+            Updates = new UpdateNotice(Window);
             SizeLayout(Window.Width);
             Get<StackPanel>("Results").Children.Add(StatusCard("\uE9D9", "En attente d’une analyse",
                 "Lancez la vérification pour savoir si Windows signale un problème.", "AccentSoftBrush", "MutedBrush"));

@@ -17,14 +17,14 @@ namespace AtelierPC
         bool primed;
         internal static readonly string WindowsVolume = Path.GetPathRoot(Environment.SystemDirectory).TrimEnd('\\');
 
-        internal PerformanceSampler(bool includeDisk)
+        internal PerformanceSampler()
         {
             IntPtr handle;
             if (PdhOpenQuery(null, UIntPtr.Zero, out handle) != 0) return;
             query = handle;
             // The total includes all Windows processor groups.
             cpu = Add(@"\Processor Information(_Total)\% Processor Time");
-            if (includeDisk) diskIdle = Add(@"\LogicalDisk(" + WindowsVolume + @")\% Idle Time");
+            diskIdle = Add(@"\LogicalDisk(" + WindowsVolume + @")\% Idle Time");
         }
 
         IntPtr Add(string path)

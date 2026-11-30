@@ -7,7 +7,6 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media;
 
 namespace AtelierPC
 {
@@ -46,22 +45,30 @@ namespace AtelierPC
                 tool.IsFavorite = toolPreferences.Read(tool.NavName, ToolPreference.Favorite);
             }
             var sidebar = Get<StackPanel>("SidebarLinks");
-            AddSidebarLink(sidebar, catalogPage);
+            AddSidebarLink(sidebar, catalogPage, catalogPage.Title);
             AddSidebarLink(sidebar, guided);
-            familyHeading = Text("Familles d’outils", 12, true, "#B3C0D9");
-            familyHeading.Margin = new Thickness(12, 24, 0, 6);
+            AddSidebarLink(sidebar, reportPage, reportPage.Title);
+            familyHeading = Text("Familles d’outils", 12, true, "#ACBCD5");
+            familyHeading.Margin = new Thickness(10, 20, 0, 5);
             sidebar.Children.Add(familyHeading);
             foreach (var group in tools.GroupBy(CatalogFamily))
                 AddMenuFamily(sidebar, group);
             var footer = Get<StackPanel>("SidebarFooter");
-            AddSidebarLink(footer, CreateSettingsPage(tools));
-            AddSidebarLink(footer, reportPage);
+            var settings = CreateSettingsPage(tools);
+            AddSidebarLink(footer, settings);
             AddSidebarLink(footer, help);
             ApplySidebarVisibility(tools);
 
             BuildStartView(tools, catalogPage);
             InitializeCatalogSearch(tools, catalogPage);
             BuildGuide((StackPanel)help.View);
+            Get<Button>("CatalogGuided").Click += async delegate { await OpenPageAsync(guided); };
+            Get<Button>("CatalogChooseFavorites").Click += async delegate {
+                await OpenPageAsync(settings);
+                var favorite = Get<CheckBox>("Favorite" + tools[0].NavName);
+                favorite.Focus();
+                favorite.BringIntoView();
+            };
             Get<Button>("CrumbHome").Click += async delegate { await OpenPageAsync(catalogPage); };
             Get<Button>("BackNav").Click += async delegate { await GoBackAsync(); };
             Get<Button>("SearchNav").Click += async delegate { await SearchAsync(); };
@@ -104,27 +111,25 @@ namespace AtelierPC
             string family = group.Key;
             string key = family == "Matériel" ? "Materiel" : family == "Réseau" ? "Reseau" : family == "Système" ? "Systeme" : "Fichiers";
             string icon = family == "Matériel" ? "\uE772" : family == "Réseau" ? "\uE968" : family == "Système" ? "\uE770" : "\uE8B7";
-            var header = new ToggleButton { Name = "MenuFamily" + key, Content = MenuLabel(icon, family),
+            var header = new ToggleButton { Name = "MenuFamily" + key, Content = family, Tag = icon,
                 Style = (Style)Get<Border>("Sidebar").FindResource("FamilyToggle") };
             AutomationProperties.SetName(header, family);
             AutomationProperties.SetAutomationId(header, header.Name);
             Window.RegisterName(header.Name, header);
             familyToggles.Add(family, header);
             sidebar.Children.Add(header);
-            var items = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(15, 0, 0, 3) };
-            sidebar.Children.Add(items);
+            var items = new StackPanel();
+            var branch = new Border { Child = items, Visibility = Visibility.Collapsed, BorderBrush = Ink("#3A4963"),
+                BorderThickness = new Thickness(1, 0, 0, 0), Margin = new Thickness(23, 1, 0, 5), Padding = new Thickness(12, 0, 0, 0) };
+            sidebar.Children.Add(branch);
             foreach (var tool in group)
-            {
-                var label = family == "Fichiers" && tool.Category != family
-                    ? (tool.Category == "Confidentialité" ? "Métadonnées" : tool.Category) : tool.Label;
-                AddSidebarLink(items, tool, label);
-            }
+                AddSidebarLink(items, tool);
             header.Checked += delegate {
                 foreach (var other in familyToggles.Values)
                     if (other != header && other.IsChecked == true) other.IsChecked = false;
-                items.Visibility = Visibility.Visible;
+                branch.Visibility = Visibility.Visible;
             };
-            header.Unchecked += delegate { items.Visibility = Visibility.Collapsed; };
+            header.Unchecked += delegate { branch.Visibility = Visibility.Collapsed; };
         }
 
         void ApplySidebarVisibility(NavigationPage[] tools)
@@ -141,20 +146,21 @@ namespace AtelierPC
             familyHeading.Visibility = tools.Any(tool => !tool.HiddenFromMenu) ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        DockPanel MenuLabel(string icon, string label)
-        {
-            var content = new DockPanel();
-            content.Children.Add(new TextBlock { Text = icon, Width = 20, Style = (Style)Window.FindResource("Glyph") });
-            content.Children.Add(new TextBlock { Text = label, Margin = new Thickness(9, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
-            return content;
-        }
-
         void AddSidebarLink(StackPanel parent, NavigationPage target, string menuLabel = null)
         {
             target.View.Visibility = Visibility.Collapsed;
-            var button = new Button { Name = target.NavName, Content = MenuLabel(target.Icon, menuLabel ?? target.Label), ToolTip = target.Title,
-                Style = (Style)Window.FindResource("Nav"), HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            bool tool = target.Category != null;
+            var content = new DockPanel();
+            if (!tool)
+            {
+                var icon = new TextBlock { Text = target.Icon, Width = 28, TextAlignment = TextAlignment.Center,
+                    Style = (Style)Window.FindResource("Glyph"), FontSize = 16, Margin = new Thickness(0, 0, 10, 0) };
+                content.Children.Add(icon);
+            }
+            content.Children.Add(new TextBlock { Text = menuLabel ?? target.Label, VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap });
+            var button = new Button { Name = target.NavName, Content = content, ToolTip = target.Title,
+                Style = (Style)Get<Border>("Sidebar").FindResource(tool ? "MenuTool" : "MenuLink") };
             AutomationProperties.SetName(button, target.Title);
             AutomationProperties.SetAutomationId(button, target.NavName);
             button.Click += async delegate { await OpenPageAsync(target); };
@@ -170,7 +176,7 @@ namespace AtelierPC
             bool moveFocus = compact && !compactMenu && sidebar.IsKeyboardFocusWithin;
             compactMenu = compact;
             Grid.SetColumnSpan(sidebar, compact ? 2 : 1);
-            sidebar.Width = compact ? 270 : 222;
+            sidebar.Width = compact ? 280 : 232;
             Get<ColumnDefinition>("RailWidth").Width = new GridLength(compact ? 0 : sidebar.Width);
             toggle.Visibility = Get<Button>("MenuClose").Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
             SetMenuOpen(compact && menuOpen, false);
@@ -185,8 +191,18 @@ namespace AtelierPC
             Get<Button>("MenuShade").Visibility = menuOpen ? Visibility.Visible : Visibility.Collapsed;
             Get<Grid>("Workspace").IsEnabled = !menuOpen;
             KeyboardNavigation.SetTabNavigation(sidebar, menuOpen ? KeyboardNavigationMode.Cycle : KeyboardNavigationMode.Continue);
-            if (moveFocus && compactMenu)
-                Get<Button>(menuOpen ? "MenuClose" : "MenuToggle").Focus();
+            if (!moveFocus || !compactMenu) return;
+            if (!menuOpen)
+            {
+                Get<Button>("MenuToggle").Focus();
+                return;
+            }
+            Control destination = Get<Button>(currentPage.NavName);
+            if (!destination.IsVisible && currentPage.Category != null && !currentPage.HiddenFromMenu)
+                destination = familyToggles[CatalogFamily(currentPage)];
+            if (!destination.IsVisible) destination = Get<Button>("MenuClose");
+            destination.Focus();
+            destination.BringIntoView();
         }
 
         async Task SearchAsync()
@@ -258,18 +274,22 @@ namespace AtelierPC
                     currentPage.View.Visibility = Visibility.Collapsed;
                     var previous = Get<Button>(currentPage.NavName);
                     previous.ClearValue(AutomationProperties.ItemStatusProperty);
-                    previous.ClearValue(Control.BackgroundProperty);
-                    previous.ClearValue(Control.ForegroundProperty);
+                    if (currentPage.Category != null)
+                        familyToggles[CatalogFamily(currentPage)].ClearValue(AutomationProperties.ItemStatusProperty);
                 }
                 currentPage = target;
                 target.View.Visibility = Visibility.Visible;
-                if (target.Category != null && !target.HiddenFromMenu) familyToggles[CatalogFamily(target)].IsChecked = true;
+                if (target.Category != null && !target.HiddenFromMenu)
+                {
+                    var family = familyToggles[CatalogFamily(target)];
+                    family.IsChecked = true;
+                    AutomationProperties.SetItemStatus(family, "Contient la page actuelle");
+                }
                 var selected = Get<Button>(target.NavName);
                 AutomationProperties.SetItemStatus(selected, "Page actuelle");
-                selected.SetResourceReference(Control.BackgroundProperty, "AccentBrush");
-                selected.Foreground = Brushes.White;
                 if (selected.IsVisible) selected.BringIntoView();
                 bool catalog = target == catalogPage;
+                Get<ScrollViewer>("Scroll").VerticalScrollBarVisibility = catalog ? ScrollBarVisibility.Visible : ScrollBarVisibility.Auto;
                 var pageElements = catalog ? Visibility.Collapsed : Visibility.Visible;
                 Get<StackPanel>("CatalogAccess").Visibility = catalog ? Visibility.Visible : Visibility.Collapsed;
                 Get<TextBlock>("Crumb").Text = target.Label;
@@ -285,7 +305,7 @@ namespace AtelierPC
 
         void BuildGuide(StackPanel guide)
         {
-            AddHelp(guide, "Comment retrouver un outil ?", "Le catalogue s’ouvre au démarrage. Choisissez une famille ou saisissez un nom, un format ou un usage. Depuis un outil, Ctrl+K ouvre la recherche. Retour (Alt+Gauche) vous ramène à votre sélection.");
+            AddHelp(guide, "Comment retrouver un outil ?", "Saisissez un nom, un symptôme ou un format dans la recherche. Entrée ouvre le premier résultat et la flèche bas permet de parcourir les cartes. Le filtre Favoris réunit les outils choisis dans Paramètres. Ctrl+K rejoint la recherche depuis un outil et Alt+Gauche retrouve votre sélection.");
             AddHelp(guide, "Par où commencer pour dépanner le PC ?", "Ouvrez Dépannage guidé dans le menu et choisissez le symptôme. Pour un PC lent, lancez la mesure pendant le ralentissement. Pour Internet, le diagnostic recherche une panne de connexion et le test de débit mesure la vitesse.");
             AddHelp(guide, "Comment conserver le rapport d’intervention ?", "Le rapport rassemble les contrôles de la session et leurs résultats. Ouvrez Rapport et copiez son contenu avant de fermer Toolbox.");
             AddHelp(guide, "Comment identifier une panne USB ?", "Dans Matériel, ouvrez Carte USB et sélectionnez l’accessoire. Sa fiche indique les erreurs de ses fonctions et ses ports COM actuels. Pour une coupure intermittente, ouvrez Activité des branchements. Le suivi continue sur les autres pages jusqu’à sa suspension ou la fermeture.");

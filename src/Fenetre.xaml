@@ -12,7 +12,6 @@
     <SolidColorBrush x:Key="FieldLineBrush" Color="#8996AF"/>
     <SolidColorBrush x:Key="InkBrush" Color="#172139"/>
     <SolidColorBrush x:Key="InkMutedBrush" Color="#D7E0F4"/>
-    <SolidColorBrush x:Key="InkHoverBrush" Color="#293958"/>
     <SolidColorBrush x:Key="AccentBrush" Color="#3656D4"/>
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#2946BD"/>
     <SolidColorBrush x:Key="AccentPressedBrush" Color="#203995"/>
@@ -70,12 +69,6 @@
         <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{StaticResource AccentHoverBrush}"/></Trigger>
         <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{StaticResource AccentPressedBrush}"/></Trigger>
       </Style.Triggers>
-    </Style>
-    <Style x:Key="Nav" TargetType="Button" BasedOn="{StaticResource Action}">
-      <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource InkMutedBrush}"/>
-      <Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Padding" Value="11,8"/>
-      <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Margin" Value="0,1"/>
-      <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{StaticResource InkHoverBrush}"/></Trigger></Style.Triggers>
     </Style>
     <Style x:Key="Glyph" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="17"/>
@@ -473,55 +466,129 @@
       </StackPanel>
     </Border>
   <Grid Background="{StaticResource CanvasBrush}">
-    <Grid.ColumnDefinitions><ColumnDefinition x:Name="RailWidth" Width="222"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition x:Name="RailWidth" Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <Button x:Name="MenuShade" Grid.ColumnSpan="2" Panel.ZIndex="1" Visibility="Collapsed" Focusable="False"
             Background="#660E172C" BorderThickness="0" AutomationProperties.Name="Fermer le menu">
       <Button.Template><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}"/></ControlTemplate></Button.Template>
     </Button>
-    <Border x:Name="Sidebar" Panel.ZIndex="2" Width="222" HorizontalAlignment="Left"
-            Background="{StaticResource InkBrush}" Padding="14,20,14,14" KeyboardNavigation.TabNavigation="Continue">
+    <Border x:Name="Sidebar" Panel.ZIndex="2" HorizontalAlignment="Left" Padding="12,18,12,12"
+            KeyboardNavigation.TabNavigation="Continue" AutomationProperties.Name="Navigation principale">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+          <GradientStop Color="#1A2742" Offset="0"/><GradientStop Color="#131D32" Offset="1"/>
+        </LinearGradientBrush>
+      </Border.Background>
       <Border.Resources>
         <SolidColorBrush x:Key="ScrollThumbBrush" Color="#62708B"/>
-        <Style x:Key="FamilyToggle" TargetType="ToggleButton">
-          <Setter Property="Foreground" Value="#DCE3F3"/><Setter Property="Background" Value="Transparent"/>
-          <Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="10,10"/>
-          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="Frame" Background="{TemplateBinding Background}" CornerRadius="7" BorderThickness="2" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
-              <DockPanel>
-                <TextBlock x:Name="Chevron" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Text="&#xE76C;" FontSize="11" VerticalAlignment="Center"/>
-                <ContentPresenter VerticalAlignment="Center"/>
-              </DockPanel>
-            </Border>
+        <SolidColorBrush x:Key="MenuSelection" Color="#304674"/>
+        <SolidColorBrush x:Key="MenuAccent" Color="#ACC4FF"/>
+        <Style x:Key="MenuFocus" TargetType="Control">
+          <Setter Property="Template"><Setter.Value><ControlTemplate>
+            <Border BorderBrush="#D5E1FF" BorderThickness="2" CornerRadius="7" IsHitTestVisible="False"/>
+          </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="MenuRow" TargetType="ButtonBase">
+          <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource MenuFocus}"/>
+          <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
+          <Setter Property="Foreground" Value="#D5DFF1"/><Setter Property="FontSize" Value="14"/>
+          <Setter Property="MinHeight" Value="38"/><Setter Property="Margin" Value="0,1"/>
+          <Setter Property="Padding" Value="10,5"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonBase">
+            <Grid>
+              <Border Background="{TemplateBinding Background}" CornerRadius="7"/>
+              <Border x:Name="Interaction" CornerRadius="7" IsHitTestVisible="False"/>
+              <Border Width="3" Height="16" CornerRadius="2" Margin="2,0,0,0" HorizontalAlignment="Left"
+                      VerticalAlignment="Center" Background="{TemplateBinding BorderBrush}" IsHitTestVisible="False"/>
+              <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+            </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chevron" Property="Text" Value="&#xE70D;"/></Trigger>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="{StaticResource InkHoverBrush}"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#A9BCFF"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Interaction" Property="Background" Value="#14FFFFFF"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Interaction" Property="Background" Value="#26FFFFFF"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate></Setter.Value></Setter>
         </Style>
+        <Style x:Key="MenuLink" TargetType="Button" BasedOn="{StaticResource MenuRow}">
+          <Style.Triggers>
+            <Trigger Property="AutomationProperties.ItemStatus" Value="Page actuelle">
+              <Setter Property="Background" Value="{StaticResource MenuSelection}"/>
+              <Setter Property="BorderBrush" Value="{StaticResource MenuAccent}"/>
+              <Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="SemiBold"/>
+            </Trigger>
+          </Style.Triggers>
+        </Style>
+        <Style x:Key="MenuTool" TargetType="Button" BasedOn="{StaticResource MenuLink}">
+          <Setter Property="Foreground" Value="#C2CEE3"/><Setter Property="FontSize" Value="13"/>
+          <Setter Property="MinHeight" Value="32"/><Setter Property="Padding" Value="13,5,6,5"/>
+        </Style>
+        <Style x:Key="FamilyToggle" TargetType="ToggleButton" BasedOn="{StaticResource MenuRow}">
+          <Setter Property="MinHeight" Value="44"/>
+          <Setter Property="ContentTemplate"><Setter.Value><DataTemplate>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/></Grid.ColumnDefinitions>
+              <Border x:Name="IconTile" Height="28" CornerRadius="7" Background="#2B4061">
+                <TextBlock x:Name="Symbol" Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                           Style="{StaticResource Glyph}" FontSize="15" Foreground="#B3CEFF" HorizontalAlignment="Center"/>
+              </Border>
+              <TextBlock Grid.Column="1" Text="{Binding}" Margin="10,0,6,0" VerticalAlignment="Center"/>
+              <TextBlock x:Name="Chevron" Grid.Column="2" Text="&#xE76C;" Style="{StaticResource Glyph}" FontSize="10" Foreground="#A7B7D0" HorizontalAlignment="Center"/>
+            </Grid>
+            <DataTemplate.Triggers>
+              <DataTrigger Binding="{Binding}" Value="Réseau">
+                <Setter TargetName="IconTile" Property="Background" Value="#223F47"/><Setter TargetName="Symbol" Property="Foreground" Value="#94DCD1"/>
+              </DataTrigger>
+              <DataTrigger Binding="{Binding}" Value="Système">
+                <Setter TargetName="IconTile" Property="Background" Value="#393553"/><Setter TargetName="Symbol" Property="Foreground" Value="#D2BAF8"/>
+              </DataTrigger>
+              <DataTrigger Binding="{Binding}" Value="Fichiers">
+                <Setter TargetName="IconTile" Property="Background" Value="#453A32"/><Setter TargetName="Symbol" Property="Foreground" Value="#EFCA98"/>
+              </DataTrigger>
+              <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                <Setter TargetName="Chevron" Property="Text" Value="&#xE70D;"/>
+              </DataTrigger>
+            </DataTemplate.Triggers>
+          </DataTemplate></Setter.Value></Setter>
+          <Style.Triggers>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="False"/>
+                <Condition Property="AutomationProperties.ItemStatus" Value="Contient la page actuelle"/>
+              </MultiTrigger.Conditions>
+              <Setter Property="BorderBrush" Value="{StaticResource MenuAccent}"/>
+              <Setter Property="Background" Value="{StaticResource MenuSelection}"/>
+              <Setter Property="Foreground" Value="White"/>
+            </MultiTrigger>
+          </Style.Triggers>
+        </Style>
       </Border.Resources>
       <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <DockPanel Margin="4,0,0,16" LastChildFill="True">
-          <Button x:Name="MenuClose" DockPanel.Dock="Right" Style="{StaticResource Nav}" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets"
-                  Width="34" Height="34" Padding="6" HorizontalContentAlignment="Center" AutomationProperties.Name="Fermer le menu" ToolTip="Fermer le menu (Échap)" Visibility="Collapsed"/>
-          <Border Width="34" Height="34" CornerRadius="10" Background="{StaticResource AccentBrush}" Margin="0,0,10,0">
-            <Path Width="23" Height="17" Stretch="Uniform" Stroke="White" StrokeThickness="2.4" StrokeLineJoin="Round"
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Border BorderBrush="#34415B" BorderThickness="0,0,0,1" Padding="9,2,3,16" Margin="0,0,0,12">
+          <DockPanel>
+            <Button x:Name="MenuClose" DockPanel.Dock="Right" Style="{StaticResource MenuLink}" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets"
+                    Width="36" MinHeight="36" Padding="0" HorizontalContentAlignment="Center" AutomationProperties.Name="Fermer le menu" ToolTip="Fermer le menu (Échap)" Visibility="Collapsed"/>
+            <Border Width="38" Height="38" CornerRadius="10" Margin="0,0,11,0" VerticalAlignment="Center">
+              <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#647FF1" Offset="0"/><GradientStop Color="#3858CD" Offset="1"/>
+              </LinearGradientBrush></Border.Background>
+              <Path Width="25" Height="18" Stretch="Uniform" Stroke="White" StrokeThickness="2.4" StrokeLineJoin="Round"
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 1,11 L 6,11 9,4 13,17 16,9 22,9"/>
-          </Border>
-          <TextBlock x:Name="Brand" Text="Toolbox" FontSize="21" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
-        </DockPanel>
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-          <StackPanel x:Name="SidebarLinks"/>
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="Brand" Text="Toolbox" FontSize="20" FontWeight="SemiBold" Foreground="White"/>
+              <TextBlock x:Name="OsLabel" Foreground="#ACBCD5" FontSize="12" Text="Windows"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <ScrollViewer x:Name="MenuScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+          <Grid MinHeight="{Binding ViewportHeight, ElementName=MenuScroll}">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel x:Name="SidebarLinks"/>
+            <Border Grid.Row="2" BorderBrush="#34415B" BorderThickness="0,1,0,0" Padding="0,7,0,0" Margin="0,12,0,0">
+              <StackPanel x:Name="SidebarFooter"/>
+            </Border>
+          </Grid>
         </ScrollViewer>
-        <StackPanel Grid.Row="2">
-          <Border Height="1" Background="#354057" Margin="5,12,5,9"/>
-          <StackPanel x:Name="SidebarFooter"/>
-          <StackPanel Orientation="Horizontal" Margin="11,12,0,2">
-            <TextBlock Text="&#xE7F4;" Style="{StaticResource Glyph}" FontSize="14" Foreground="#A4B1CA"/>
-            <TextBlock x:Name="OsLabel" Foreground="#B8C3DA" FontSize="12" Margin="8,0,0,0" Text="Windows"/>
-          </StackPanel>
-        </StackPanel>
       </Grid>
     </Border>
     <Grid x:Name="Workspace" Grid.Column="1">
@@ -532,8 +599,11 @@
                   ToolTip="Ouvrir le menu" AutomationProperties.Name="Ouvrir le menu" Margin="0,0,8,0">
             <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE700;" FontSize="15"/><TextBlock Text="Menu" Margin="6,0,0,0"/></StackPanel>
           </Button>
-          <Button x:Name="BackNav" DockPanel.Dock="Left" Padding="6" Style="{StaticResource Action}" BorderThickness="0" Width="34"
+          <Button x:Name="BackNav" DockPanel.Dock="Left" Padding="6" BorderThickness="0" Width="34"
                   ToolTip="Retour (Alt+Gauche)" AutomationProperties.Name="Retour" AutomationProperties.AcceleratorKey="Alt+Gauche">
+            <Button.Style><Style TargetType="Button" BasedOn="{StaticResource Action}">
+              <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
+            </Style></Button.Style>
             <TextBlock Style="{StaticResource Glyph}" Text="&#xE72B;" FontSize="16"/>
           </Button>
           <StackPanel x:Name="CatalogAccess" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
@@ -997,6 +1067,22 @@
           </StackPanel>
           <StackPanel x:Name="PerformanceView" Visibility="Collapsed">
             <StackPanel.Resources>
+              <Style x:Key="PerformanceMetricChoice" TargetType="RadioButton">
+                <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+                  <Border x:Name="SensorFrame" CornerRadius="7" BorderThickness="1" Padding="9,8"
+                          Background="{StaticResource CanvasBrush}" BorderBrush="Transparent">
+                    <ContentPresenter/>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SensorFrame" Property="BorderBrush" Value="{StaticResource FieldLineBrush}"/></Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="SensorFrame" Property="Background" Value="{StaticResource AccentSoftBrush}"/>
+                      <Setter TargetName="SensorFrame" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+              </Style>
               <Style x:Key="FindingToggle" TargetType="ToggleButton">
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
@@ -1020,7 +1106,7 @@
                   <StackPanel>
                     <ToggleButton x:Name="HeaderSite" Style="{StaticResource FindingToggle}" Content="{TemplateBinding Header}"
                                   IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-                                  AutomationProperties.Name="{Binding AccessibleName}"/>
+                                  AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}"/>
                     <ContentPresenter x:Name="DetailsSite" Margin="10,1,10,12" Visibility="Collapsed"/>
                   </StackPanel>
                   <ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True">
@@ -1035,32 +1121,45 @@
                 <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
               </Style>
             </StackPanel.Resources>
-            <StackPanel x:Name="PerformanceLive"/>
-            <Border x:Name="PerformanceBilan" Style="{StaticResource Card}">
+            <Border x:Name="PerformanceBilan" Style="{StaticResource Card}" Background="{StaticResource InkBrush}"
+                    BorderBrush="{StaticResource InkBrush}" Padding="20,18">
               <StackPanel>
                 <Grid x:Name="PerformanceHeader">
                   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                   <DockPanel x:Name="PerformanceHeading">
-                    <Border Width="38" Height="38" VerticalAlignment="Top" Background="{StaticResource AccentSoftBrush}" CornerRadius="10" Margin="0,1,12,0">
-                      <TextBlock Text="&#xE9D9;" Style="{StaticResource Glyph}" HorizontalAlignment="Center" Foreground="{StaticResource AccentBrush}"/>
-                    </Border>
                     <StackPanel>
-                      <TextBlock Text="Bilan de lenteur" FontSize="20" FontWeight="SemiBold"/>
-                      <TextBlock x:Name="PerformanceIntro" Text="Quand le PC ralentit, lancez un relevé de trois secondes." TextWrapping="Wrap"
-                                 FontSize="14" Margin="0,3,0,0" Foreground="{StaticResource MutedBrush}"/>
+                      <TextBlock Text="Capturer un ralentissement" FontSize="22" FontWeight="SemiBold"
+                                 Foreground="White" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="PerformanceIntro" Text="Lancez la capture au moment où le PC ralentit." TextWrapping="Wrap"
+                                 FontSize="14" Margin="0,4,0,0" Foreground="{StaticResource InkMutedBrush}"/>
                     </StackPanel>
                   </DockPanel>
                   <Grid x:Name="PerformanceCommands" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="14,0,0,0">
-                    <Button x:Name="PerformanceStart" Style="{StaticResource PrimaryAction}" Content="Lancer la mesure"/>
-                    <Button x:Name="PerformanceCancel" Style="{StaticResource Action}" Content="Annuler la mesure" Visibility="Collapsed"/>
+                    <WrapPanel VerticalAlignment="Center">
+                      <TextBlock Text="Durée" Foreground="{StaticResource InkMutedBrush}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                      <ComboBox x:Name="PerformanceDuration" SelectedIndex="1" Width="88" Margin="0,0,8,0"
+                                AutomationProperties.Name="Durée de capture" ToolTip="Durée de capture">
+                        <ComboBoxItem Content="5 s" Tag="5"/>
+                        <ComboBoxItem Content="15 s" Tag="15"/>
+                        <ComboBoxItem Content="30 s" Tag="30"/>
+                      </ComboBox>
+                      <Grid VerticalAlignment="Center">
+                        <Button x:Name="PerformanceStart" Style="{StaticResource PrimaryAction}" Content="Lancer la capture"/>
+                        <Button x:Name="PerformanceCancel" Style="{StaticResource Action}" Content="Annuler la capture" Visibility="Collapsed"/>
+                      </Grid>
+                    </WrapPanel>
                   </Grid>
                 </Grid>
-                <TextBlock x:Name="PerformanceFeedback" Style="{StaticResource BilanFeedback}"/>
+                <TextBlock x:Name="PerformanceFeedback" Style="{StaticResource BilanFeedback}" Foreground="{StaticResource InkMutedBrush}"/>
                 <ProgressBar x:Name="PerformanceProgress" Height="5" Margin="0,8,0,0" Minimum="0" Maximum="3" Visibility="Collapsed"
                              AutomationProperties.Name="Avancement du relevé" Foreground="{StaticResource AccentBrush}" Background="{StaticResource AccentSoftBrush}"/>
-                <StackPanel x:Name="PerformanceResult" Visibility="Collapsed">
-                  <Border x:Name="PerformanceVerdictBand" CornerRadius="8" Padding="12,10" Margin="0,15,0,8">
+              </StackPanel>
+            </Border>
+            <StackPanel x:Name="PerformanceResult" Visibility="Collapsed" Margin="0,12,0,0" Grid.IsSharedSizeScope="True">
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <Border x:Name="PerformanceVerdictBand" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
                     <DockPanel>
                       <TextBlock x:Name="PerformanceVerdictIcon" Style="{StaticResource Glyph}" FontSize="18" VerticalAlignment="Top" Margin="0,3,10,0"/>
                       <StackPanel>
@@ -1069,6 +1168,9 @@
                       </StackPanel>
                     </DockPanel>
                   </Border>
+                  <TextBlock x:Name="PerformanceNextStep" Style="{StaticResource BilanFeedback}" Margin="0,2,0,8"/>
+                  <Expander x:Name="PerformanceResourceDetails" Style="{StaticResource FindingExpander}" Header="Détail des mesures"
+                            AutomationProperties.Name="Détail des mesures">
                   <ItemsControl x:Name="PerformanceFindings">
                     <ItemsControl.ItemTemplate><DataTemplate>
                       <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
@@ -1103,15 +1205,47 @@
                       </DataTemplate.Triggers>
                     </DataTemplate></ItemsControl.ItemTemplate>
                   </ItemsControl>
-                  <TextBlock x:Name="PerformanceNextStep" Style="{StaticResource BilanFeedback}"/>
+                  </Expander>
+                  <DockPanel LastChildFill="True" Margin="0,20,0,8">
+                    <ComboBox x:Name="PerformanceProcessSort" DockPanel.Dock="Right" Width="143" SelectedIndex="0"
+                              Margin="10,0,0,0" AutomationProperties.Name="Classer les processus par" ToolTip="Classer les processus par">
+                      <ComboBoxItem Content="Processeur"/><ComboBoxItem Content="Mémoire"/>
+                    </ComboBox>
+                    <TextBlock Text="Processus de la capture" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                  </DockPanel>
+                  <TextBlock x:Name="PerformanceProcessNote" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                  <Grid x:Name="PerformanceProcessColumns" Margin="0,8,0,0" Background="{StaticResource CanvasBrush}">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto" MinWidth="49" SharedSizeGroup="PerfPid"/>
+                      <ColumnDefinition Width="Auto" MinWidth="55" SharedSizeGroup="PerfCpu"/><ColumnDefinition Width="Auto" MinWidth="76" SharedSizeGroup="PerfMemory"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Processus" Margin="8,5" FontSize="12" FontWeight="SemiBold"/>
+                    <TextBlock Text="PID" Grid.Column="1" Margin="0,5,8,5" FontSize="12" HorizontalAlignment="Right" FontWeight="SemiBold" ToolTip="Identifiant du processus"/>
+                    <TextBlock Text="CPU" Grid.Column="2" Margin="0,5,8,5" FontSize="12" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+                    <TextBlock Text="Mémoire" Grid.Column="3" Margin="0,5,8,5" FontSize="12" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+                  </Grid>
+                  <ItemsControl x:Name="PerformanceProcesses">
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,5" ToolTip="{Binding Description}">
+                        <Grid AutomationProperties.Name="{Binding Description}">
+                          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto" MinWidth="49" SharedSizeGroup="PerfPid"/>
+                            <ColumnDefinition Width="Auto" MinWidth="55" SharedSizeGroup="PerfCpu"/><ColumnDefinition Width="Auto" MinWidth="76" SharedSizeGroup="PerfMemory"/></Grid.ColumnDefinitions>
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="8,0"/>
+                          <TextBlock Text="{Binding Id}" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
+                                     FontSize="12" Foreground="{StaticResource MutedBrush}" Typography.NumeralAlignment="Tabular"/>
+                          <TextBlock Text="{Binding CpuText}" Grid.Column="2" HorizontalAlignment="Right" Margin="0,0,8,0" Typography.NumeralAlignment="Tabular"/>
+                          <TextBlock Text="{Binding MemoryText}" Grid.Column="3" HorizontalAlignment="Right" Margin="0,0,8,0" Typography.NumeralAlignment="Tabular"/>
+                        </Grid>
+                      </Border>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
                   <WrapPanel Margin="0,8,0,0">
                     <Button x:Name="PerformanceCopy" Style="{StaticResource Action}" Content="Copier ce bilan" IsEnabled="False" Margin="0,4,8,0"/>
                     <Button x:Name="PerformanceReport" Style="{StaticResource Action}" Content="Ouvrir le rapport" Margin="0,4,0,0"/>
                   </WrapPanel>
                   <TextBlock x:Name="PerformanceCopyFeedback" Style="{StaticResource BilanFeedback}"/>
                 </StackPanel>
-              </StackPanel>
-            </Border>
+              </Border>
+            </StackPanel>
+            <StackPanel x:Name="PerformanceLive" Margin="0,18,0,0"/>
           </StackPanel>
           <StackPanel x:Name="IntegrityView" Visibility="Collapsed"/>
           <StackPanel x:Name="ReportView" Visibility="Collapsed">
@@ -1294,61 +1428,185 @@
             </Border>
           </StackPanel>
           <StackPanel x:Name="WatermarkView" Visibility="Collapsed">
-            <Border x:Name="WatermarkDrop" Style="{StaticResource Card}" AllowDrop="True" Padding="16,12" Margin="0,0,0,12">
-              <DockPanel LastChildFill="True">
-                <Button x:Name="WatermarkChoose" DockPanel.Dock="Left" Content="Choisir un fichier…" Style="{StaticResource Action}" Margin="0,0,14,0"/>
-                <TextBlock x:Name="WatermarkName" VerticalAlignment="Center" Text="Ou déposez ici un PDF, un document Word (.docx) ou une image." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
-              </DockPanel>
+            <StackPanel.Resources>
+              <StaticResourceExtension x:Key="MediaTint" ResourceKey="AccentSoftBrush"/>
+              <StaticResourceExtension x:Key="MediaHighlight" ResourceKey="AccentLineBrush"/>
+              <StaticResourceExtension x:Key="MediaOutline" ResourceKey="FieldLineBrush"/>
+              <StaticResourceExtension x:Key="MediaInk" ResourceKey="AccentBrush"/>
+              <DrawingBrush x:Key="WatermarkTransparency" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,20,20">
+                <DrawingBrush.Drawing><DrawingGroup>
+                  <GeometryDrawing Brush="{StaticResource SurfaceBrush}" Geometry="M0,0 H20 V20 H0 Z"/>
+                  <GeometryDrawing Brush="{StaticResource FieldLineBrush}" Geometry="M0,0 H10 V10 H0 Z M10,10 H20 V20 H10 Z"/>
+                </DrawingGroup></DrawingBrush.Drawing>
+              </DrawingBrush>
+              <Style x:Key="WatermarkChoice" TargetType="RadioButton">
+                <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+                  <Border x:Name="ChoiceFrame" Padding="9,7" CornerRadius="7" BorderThickness="1"
+                          BorderBrush="{StaticResource LineBrush}" Background="{StaticResource SurfaceBrush}">
+                    <DockPanel>
+                      <TextBlock x:Name="CheckMark" DockPanel.Dock="Right" Text="&#xE73E;" Style="{StaticResource Glyph}"
+                                 FontSize="12" Margin="4,0,0,0" Visibility="Hidden" Foreground="{StaticResource AccentBrush}"/>
+                      <ContentPresenter VerticalAlignment="Center"/>
+                    </DockPanel>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ChoiceFrame" Property="BorderBrush" Value="{StaticResource FieldLineBrush}"/></Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="ChoiceFrame" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                      <Setter TargetName="ChoiceFrame" Property="Background" Value="{StaticResource AccentSoftBrush}"/>
+                      <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ChoiceFrame" Property="Opacity" Value=".60"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+              </Style>
+            </StackPanel.Resources>
+            <Border x:Name="WatermarkFeedback" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,12" Visibility="Collapsed">
+              <StackPanel>
+                <DockPanel>
+                  <WrapPanel DockPanel.Dock="Right" Margin="8,0,0,0">
+                    <Button x:Name="WatermarkCancel" Content="Annuler" Style="{StaticResource Action}" Visibility="Collapsed"/>
+                    <Button x:Name="WatermarkFolder" Content="Ouvrir le dossier" Style="{StaticResource Action}" Visibility="Collapsed"/>
+                  </WrapPanel>
+                  <TextBlock x:Name="WatermarkStatus" VerticalAlignment="Center" TextWrapping="Wrap" Focusable="True" KeyboardNavigation.IsTabStop="False"/>
+                </DockPanel>
+                <ProgressBar x:Name="WatermarkProgress" Height="4" Margin="0,7,0,0" IsIndeterminate="True"
+                             AutomationProperties.Name="Opération en cours" Visibility="Collapsed" Foreground="{StaticResource AccentBrush}"/>
+              </StackPanel>
             </Border>
             <Grid x:Name="WatermarkWorkspace">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="5*"/><ColumnDefinition Width="6*"/></Grid.ColumnDefinitions>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="6*"/><ColumnDefinition Width="5*"/></Grid.ColumnDefinitions>
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-              <Border x:Name="WatermarkSettingsPane" Style="{StaticResource ConverterPane}" Margin="0,0,12,0">
-                <StackPanel x:Name="WatermarkSettings">
-                  <Label Content="Texte du filigrane" Target="{Binding ElementName=WatermarkText}" Style="{StaticResource ConverterLabel}"/>
-                  <TextBox x:Name="WatermarkText" AutomationProperties.Name="Texte du filigrane" Padding="8,6" FontSize="15" Margin="0,0,0,12"/>
-                  <Label Content="Disposition" Target="{Binding ElementName=WatermarkMode}" Style="{StaticResource ConverterLabel}"/>
-                  <ComboBox x:Name="WatermarkMode" SelectedIndex="0" AutomationProperties.Name="Disposition" Margin="0,0,0,12">
-                    <ComboBoxItem Content="Texte unique"/><ComboBoxItem Content="Texte répété"/>
-                  </ComboBox>
-                  <StackPanel x:Name="WatermarkPositionRow">
-                    <Label Content="Position" Target="{Binding ElementName=WatermarkPosition}" Style="{StaticResource ConverterLabel}"/>
-                    <ComboBox x:Name="WatermarkPosition" SelectedIndex="0" AutomationProperties.Name="Position" Margin="0,0,0,12">
-                      <ComboBoxItem Content="Centre, en diagonale"/><ComboBoxItem Content="En haut à gauche"/><ComboBoxItem Content="En haut à droite"/>
-                      <ComboBoxItem Content="En bas à gauche"/><ComboBoxItem Content="En bas à droite"/>
-                    </ComboBox>
-                  </StackPanel>
-                  <Label x:Name="WatermarkSizeLabel" Target="{Binding ElementName=WatermarkSize}" Style="{StaticResource ConverterLabel}"/>
-                  <Slider x:Name="WatermarkSize" AutomationProperties.Name="Taille du texte" Minimum="1" Maximum="100" Value="50" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,0,0,12"/>
-                  <Label x:Name="WatermarkOpacityLabel" Target="{Binding ElementName=WatermarkOpacity}" Style="{StaticResource ConverterLabel}"/>
-                  <Slider x:Name="WatermarkOpacity" AutomationProperties.Name="Opacité" Minimum="1" Maximum="100" Value="45" TickFrequency="1" IsSnapToTickEnabled="True"/>
-                </StackPanel>
-              </Border>
-              <Border x:Name="WatermarkPreviewPane" Grid.Column="1" Style="{StaticResource ConverterPane}">
+              <Border x:Name="WatermarkPreviewPane" Style="{StaticResource ConverterPane}" Margin="0,0,14,0">
                 <Grid>
-                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                  <TextBlock x:Name="WatermarkCaption" Text="Aperçu" Style="{StaticResource ConverterHeading}"/>
-                  <Border Grid.Row="1" Background="{StaticResource CanvasBrush}" CornerRadius="6" Padding="8" MinHeight="160">
-                    <Grid>
-                      <TextBlock x:Name="WatermarkPlaceholder" Text="Choisissez un fichier pour afficher l’aperçu." TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
-                      <Viewbox x:Name="WatermarkSheet" Visibility="Collapsed" MaxHeight="310" Stretch="Uniform">
-                        <Grid x:Name="WatermarkPaper" Background="White" ClipToBounds="True">
-                          <Image x:Name="WatermarkBackground" Stretch="Fill"/>
-                          <Image x:Name="WatermarkOverlay" Stretch="Fill"/>
+                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                  <DockPanel Margin="0,0,0,12">
+                    <Button x:Name="WatermarkEnlarge" DockPanel.Dock="Right" Style="{StaticResource Action}" Content="Agrandir"
+                            Padding="10,4" AutomationProperties.Name="Agrandir l’aperçu" Visibility="Collapsed"/>
+                    <TextBlock x:Name="WatermarkPreviewHeading" Text="Fichier source" Style="{StaticResource ConverterHeading}" Margin="0" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <Border x:Name="WatermarkDrop" Grid.Row="1" Style="{StaticResource ConverterDrop}">
+                    <Grid x:Name="WatermarkStage" MinHeight="274">
+                      <StackPanel x:Name="WatermarkPlaceholder" Margin="12,14" VerticalAlignment="Center">
+                        <Grid x:Name="WatermarkArtwork" Style="{StaticResource ConverterArtArea}">
+                          <ContentControl Style="{StaticResource ConverterArtwork}">
+                            <TextBlock Text="&#xE8D2;" Style="{StaticResource Glyph}" FontSize="22" Foreground="{StaticResource SurfaceBrush}"/>
+                          </ContentControl>
                         </Grid>
-                      </Viewbox>
+                        <TextBlock Text="Déposez un fichier ici" TextAlignment="Center" TextWrapping="Wrap" FontSize="18" FontWeight="SemiBold" Margin="0,7,0,0"/>
+                        <TextBlock Text="PDF, document Word (.docx) ou image" Style="{StaticResource ConverterMessage}" TextAlignment="Center" Margin="0,3,0,0"/>
+                        <Button x:Name="WatermarkChoose" Content="Choisir un fichier…" Style="{StaticResource PrimaryAction}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                      </StackPanel>
+                      <Border x:Name="WatermarkCanvas" Background="{StaticResource CanvasBrush}" CornerRadius="8" Padding="12" Visibility="Collapsed">
+                        <Viewbox x:Name="WatermarkSheet" MaxHeight="420" Stretch="Uniform">
+                          <Grid x:Name="WatermarkPaper" Background="White" ClipToBounds="True">
+                            <Image x:Name="WatermarkBackground" Stretch="Fill"/><Image x:Name="WatermarkOverlay" Stretch="Fill"/>
+                          </Grid>
+                        </Viewbox>
+                      </Border>
+                      <Rectangle>
+                        <Rectangle.Style><Style TargetType="Rectangle" BasedOn="{StaticResource ConverterOutline}">
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Visibility, ElementName=WatermarkCanvas}" Value="Visible"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            <DataTrigger Binding="{Binding Tag, ElementName=WatermarkDrop}" Value="Drag"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                          </Style.Triggers>
+                        </Style></Rectangle.Style>
+                      </Rectangle>
                     </Grid>
                   </Border>
+                  <StackPanel x:Name="WatermarkFileInfo" Grid.Row="2" Margin="0,12,0,0" Visibility="Collapsed">
+                    <DockPanel>
+                      <Button x:Name="WatermarkReplace" DockPanel.Dock="Right" Content="Remplacer…" Style="{StaticResource Action}" Padding="10,5"
+                              Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Remplacer le fichier source" Visibility="Collapsed"/>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="WatermarkName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="WatermarkCaption" Style="{StaticResource ConverterMessage}" Margin="0,2,0,0"/>
+                      </StackPanel>
+                    </DockPanel>
+                    <TextBlock x:Name="WatermarkNotice" Style="{StaticResource ConverterMessage}"/>
+                  </StackPanel>
                 </Grid>
               </Border>
+              <Border x:Name="WatermarkSettingsPane" Grid.Column="1" Style="{StaticResource ConverterPane}">
+                <StackPanel>
+                  <TextBlock Text="Réglages du filigrane" Style="{StaticResource ConverterHeading}"/>
+                  <StackPanel x:Name="WatermarkSettings">
+                    <Label Content="_Texte du filigrane" Target="{Binding ElementName=WatermarkText}" Style="{StaticResource ConverterLabel}"/>
+                    <Grid Margin="0,0,0,12">
+                      <TextBox x:Name="WatermarkText" AutomationProperties.Name="Texte du filigrane" Padding="9,7" FontSize="15"/>
+                      <TextBlock Text="Ex. Confidentiel" IsHitTestVisible="False" Margin="11,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}">
+                        <TextBlock.Style><Style TargetType="TextBlock">
+                          <Setter Property="Visibility" Value="Collapsed"/>
+                          <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=WatermarkText}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                        </Style></TextBlock.Style>
+                      </TextBlock>
+                    </Grid>
+                    <Label Content="Teinte du filigrane" Target="{Binding ElementName=WatermarkDark}" Style="{StaticResource ConverterLabel}"/>
+                    <UniformGrid Columns="2" Margin="0,0,0,12">
+                      <RadioButton x:Name="WatermarkDark" GroupName="WatermarkTone" IsChecked="True" Style="{StaticResource WatermarkChoice}" Margin="0,0,3,0"
+                                   AutomationProperties.Name="Foncé, pour fond clair">
+                        <DockPanel>
+                          <Border DockPanel.Dock="Left" Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center" CornerRadius="8" Background="#5C5C5C"/>
+                          <StackPanel><TextBlock Text="Foncé" FontWeight="SemiBold"/><TextBlock Text="Fond clair" FontSize="12" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+                        </DockPanel>
+                      </RadioButton>
+                      <RadioButton x:Name="WatermarkLight" GroupName="WatermarkTone" Style="{StaticResource WatermarkChoice}" Margin="3,0,0,0"
+                                   AutomationProperties.Name="Clair, pour fond foncé">
+                        <DockPanel>
+                          <Border DockPanel.Dock="Left" Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center" CornerRadius="8" Background="White"
+                                  BorderThickness="1" BorderBrush="{StaticResource FieldLineBrush}"/>
+                          <StackPanel><TextBlock Text="Clair" FontWeight="SemiBold"/><TextBlock Text="Fond foncé" FontSize="12" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+                        </DockPanel>
+                      </RadioButton>
+                    </UniformGrid>
+                    <Label Content="Disposition" Target="{Binding ElementName=WatermarkSingle}" Style="{StaticResource ConverterLabel}"/>
+                    <UniformGrid Columns="2" Margin="0,0,0,12">
+                      <RadioButton x:Name="WatermarkSingle" GroupName="WatermarkLayout" IsChecked="True" Style="{StaticResource WatermarkChoice}" Margin="0,0,3,0" Content="Texte unique"/>
+                      <RadioButton x:Name="WatermarkRepeat" GroupName="WatermarkLayout" Style="{StaticResource WatermarkChoice}" Margin="3,0,0,0" Content="Texte répété"/>
+                    </UniformGrid>
+                    <StackPanel x:Name="WatermarkPositionRow" Margin="0,0,0,12">
+                      <Label Content="_Position" Target="{Binding ElementName=WatermarkPosition}" Style="{StaticResource ConverterLabel}"/>
+                      <ComboBox x:Name="WatermarkPosition" SelectedIndex="0" AutomationProperties.Name="Position">
+                        <ComboBoxItem Content="Centre, en diagonale"/><ComboBoxItem Content="En haut à gauche"/><ComboBoxItem Content="En haut à droite"/>
+                        <ComboBoxItem Content="En bas à gauche"/><ComboBoxItem Content="En bas à droite"/>
+                      </ComboBox>
+                    </StackPanel>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                      <StackPanel><Label x:Name="WatermarkSizeLabel" Target="{Binding ElementName=WatermarkSize}" Style="{StaticResource ConverterLabel}"/>
+                        <Slider x:Name="WatermarkSize" AutomationProperties.Name="Taille du texte" Minimum="1" Maximum="100" Value="50"
+                                TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2"><Label x:Name="WatermarkOpacityLabel" Target="{Binding ElementName=WatermarkOpacity}" Style="{StaticResource ConverterLabel}"/>
+                        <Slider x:Name="WatermarkOpacity" AutomationProperties.Name="Opacité" Minimum="1" Maximum="100" Value="45"
+                                TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"/>
+                      </StackPanel>
+                    </Grid>
+                  </StackPanel>
+                  <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,12,0,0">
+                    <StackPanel>
+                      <TextBlock x:Name="WatermarkSaveHint" Style="{StaticResource ConverterMessage}" Margin="0,0,0,8"/>
+                      <WrapPanel>
+                        <Button x:Name="WatermarkSave" Content="Enregistrer une copie…" Style="{StaticResource PrimaryAction}" IsEnabled="False" Margin="0,0,6,2"/>
+                        <Button x:Name="WatermarkCompactEnlarge" Content="Voir l’aperçu" IsEnabled="{Binding IsEnabled, ElementName=WatermarkEnlarge}" Margin="0,0,0,2">
+                          <Button.Style><Style TargetType="Button" BasedOn="{StaticResource Action}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers><MultiDataTrigger>
+                              <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding (Grid.Row), ElementName=WatermarkSettingsPane}" Value="1"/>
+                                <Condition Binding="{Binding Visibility, ElementName=WatermarkEnlarge}" Value="Visible"/>
+                              </MultiDataTrigger.Conditions>
+                              <Setter Property="Visibility" Value="Visible"/>
+                            </MultiDataTrigger></Style.Triggers>
+                          </Style></Button.Style>
+                        </Button>
+                      </WrapPanel>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </Border>
             </Grid>
-            <TextBlock x:Name="WatermarkNotice" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="2,10,2,0"/>
-            <WrapPanel Margin="0,10,0,0">
-              <Button x:Name="WatermarkSave" Content="Enregistrer une copie…" Style="{StaticResource PrimaryAction}" IsEnabled="False" Margin="0,0,8,4"/>
-              <Button x:Name="WatermarkCancel" Content="Annuler" Style="{StaticResource Action}" Visibility="Collapsed" Margin="0,0,8,4"/>
-              <Button x:Name="WatermarkFolder" Content="Ouvrir le dossier" Style="{StaticResource Action}" Visibility="Collapsed" Margin="0,0,0,4"/>
-            </WrapPanel>
-            <TextBlock x:Name="WatermarkStatus" TextWrapping="Wrap" Margin="2,4,2,0"/>
           </StackPanel>
           <StackPanel x:Name="MetadataView" Visibility="Collapsed">
             <StackPanel.Resources>
@@ -1515,39 +1773,129 @@
             </Border>
           </StackPanel>
           <StackPanel x:Name="YoutubeView" Visibility="Collapsed">
-            <Border Style="{StaticResource ConverterPane}">
-              <StackPanel>
-                <Label Content="_Lien ou identifiant YouTube" Target="{Binding ElementName=YoutubeInput}" Style="{StaticResource ConverterLabel}"/>
-                <TextBox x:Name="YoutubeInput" AutomationProperties.Name="Lien ou identifiant YouTube"/>
-                <WrapPanel Margin="0,12,0,0" AutomationProperties.Name="Contenu à télécharger">
-                  <RadioButton x:Name="YoutubeVideoMode" Content="Vidéo avec son (MP4)" GroupName="YoutubeMode" IsChecked="True" Margin="0,3,18,3"/>
-                  <RadioButton x:Name="YoutubeAudioMode" Content="Audio seul (MP3)" GroupName="YoutubeMode" Margin="0,3,0,3"/>
-                </WrapPanel>
-                <TextBlock x:Name="YoutubeModeHint" Style="{StaticResource ConverterMessage}"/>
-                <Button x:Name="YoutubeInspect" Content="Analyser le lien" Style="{StaticResource PrimaryAction}"
-                        HorizontalAlignment="Left" Margin="0,12,0,0" IsEnabled="False"/>
-                <StackPanel x:Name="YoutubeChoices" Visibility="Collapsed" Margin="0,20,0,0">
-                  <Separator Margin="0,0,0,16"/>
-                  <TextBlock x:Name="YoutubeTitle" Style="{StaticResource ConverterHeading}" Margin="0,0,0,12"/>
-                  <StackPanel x:Name="YoutubeResolutionFields">
-                    <Label Content="Choisissez une _résolution" Target="{Binding ElementName=YoutubeResolution}" Style="{StaticResource ConverterLabel}"/>
-                    <ComboBox x:Name="YoutubeResolution" AutomationProperties.Name="Résolution" HorizontalAlignment="Left" MinWidth="180"/>
-                  </StackPanel>
-                  <Button x:Name="YoutubeSave" Content="Télécharger…" Style="{StaticResource PrimaryAction}"
+            <StackPanel.Resources>
+              <Style x:Key="YoutubeFormatChoice" TargetType="RadioButton">
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/><Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="AutomationProperties.HelpText" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+                  <Border x:Name="Frame" Padding="10,8" CornerRadius="8" BorderThickness="1"
+                          BorderBrush="{StaticResource LineBrush}" Background="{StaticResource SurfaceBrush}">
+                    <DockPanel>
+                      <TextBlock x:Name="Mark" Text="&#xE73E;" Style="{StaticResource Glyph}" DockPanel.Dock="Right"
+                                 FontSize="12" Margin="4,0,0,0" Foreground="{StaticResource AccentBrush}" Visibility="Hidden"/>
+                      <StackPanel>
+                        <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                        <TextBlock Text="{TemplateBinding Tag}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource FieldLineBrush}"/></Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="Frame" Property="Background" Value="{StaticResource AccentSoftBrush}"/>
+                      <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                      <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Frame" Property="Opacity" Value=".65"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+              </Style>
+            </StackPanel.Resources>
+            <Grid x:Name="YoutubeWorkspace">
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <Border x:Name="YoutubeSourcePane" Style="{StaticResource ConverterPane}" Margin="0,0,14,0">
+                <StackPanel>
+                  <TextBlock Text="Vidéo source" Style="{StaticResource ConverterHeading}"/>
+                  <Label Content="_Lien ou identifiant YouTube" Target="{Binding ElementName=YoutubeInput}" Style="{StaticResource ConverterLabel}"/>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Grid>
+                      <TextBox x:Name="YoutubeInput" AutomationProperties.Name="Lien ou identifiant YouTube"/>
+                      <TextBlock Text="https://youtu.be/…" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                 TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedBrush}">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
+                          <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=YoutubeInput}" Value="">
+                            <Setter Property="Visibility" Value="Visible"/>
+                          </DataTrigger></Style.Triggers>
+                        </Style></TextBlock.Style>
+                      </TextBlock>
+                    </Grid>
+                    <Button x:Name="YoutubePaste" Grid.Column="1" Content="Coller" Style="{StaticResource Action}" Margin="6,0,0,0"
+                            AutomationProperties.Name="Coller le lien depuis le presse-papiers"/>
+                  </Grid>
+                  <Button x:Name="YoutubeInspect" Content="Analyser le lien" Style="{StaticResource PrimaryAction}"
                           HorizontalAlignment="Left" Margin="0,12,0,0" IsEnabled="False"/>
+                  <Border x:Name="YoutubePreview" Background="{StaticResource CanvasBrush}" CornerRadius="8" Padding="12" Margin="0,15,0,0" Visibility="Collapsed">
+                    <DockPanel>
+                      <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="8" Margin="0,0,10,0" VerticalAlignment="Top"
+                              Background="{StaticResource AccentSoftBrush}">
+                        <TextBlock Text="&#xE768;" Style="{StaticResource Glyph}" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource AccentBrush}"/>
+                      </Border>
+                      <StackPanel>
+                        <TextBlock x:Name="YoutubeTitle" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="YoutubeSourceDetail" Style="{StaticResource ConverterMessage}" Margin="0,3,0,0"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
                 </StackPanel>
-                <TextBlock x:Name="YoutubeStatus" Style="{StaticResource ConverterMessage}" Foreground="{StaticResource TextBrush}"/>
-                <ProgressBar x:Name="YoutubeProgress" Height="5" Margin="0,8,0,0" Foreground="{StaticResource AccentBrush}"
-                             Visibility="Collapsed" AutomationProperties.Name="Progression de l’opération YouTube"/>
-                <Button x:Name="YoutubeCancel" Content="Annuler" Style="{StaticResource Action}"
-                        Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+              </Border>
+              <Border x:Name="YoutubeFormatPane" Grid.Column="1" Style="{StaticResource ConverterPane}">
+                <StackPanel>
+                  <TextBlock Text="Format de sortie" Style="{StaticResource ConverterHeading}"/>
+                  <UniformGrid Columns="2" AutomationProperties.Name="Format de sortie">
+                    <RadioButton x:Name="YoutubeVideoMode" GroupName="YoutubeMode" IsChecked="True" Content="Vidéo MP4" Tag="Image et son"
+                                 Style="{StaticResource YoutubeFormatChoice}" Margin="0,0,3,0"/>
+                    <RadioButton x:Name="YoutubeAudioMode" GroupName="YoutubeMode" Content="Audio MP3" Tag="Son uniquement"
+                                 Style="{StaticResource YoutubeFormatChoice}" Margin="3,0,0,0"/>
+                  </UniformGrid>
+                  <TextBlock x:Name="YoutubeModeHint" Style="{StaticResource ConverterMessage}"/>
+                  <StackPanel x:Name="YoutubeChoices" Visibility="Collapsed" Margin="0,13,0,0">
+                    <StackPanel x:Name="YoutubeResolutionFields" Margin="0,0,0,12">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="Meilleure disponible" VerticalAlignment="Center" Margin="6,0,0,5"
+                                   Foreground="{StaticResource MutedBrush}" FontSize="12">
+                          <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=YoutubeResolution}" Value="0">
+                              <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger></Style.Triggers>
+                          </Style></TextBlock.Style>
+                        </TextBlock>
+                        <Label Content="_Résolution" Target="{Binding ElementName=YoutubeResolution}" Style="{StaticResource ConverterLabel}"/>
+                      </DockPanel>
+                      <ComboBox x:Name="YoutubeResolution" AutomationProperties.Name="Résolution du MP4" MinHeight="32"/>
+                    </StackPanel>
+                    <Button x:Name="YoutubeSave" Style="{StaticResource PrimaryAction}" HorizontalAlignment="Left" IsEnabled="False"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </Grid>
+            <Border x:Name="YoutubeFeedback" Padding="14,12" Margin="0,12,0,0" Visibility="Collapsed">
+              <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Card}">
+                <Style.Triggers><Trigger Property="Tag" Value="Attention">
+                  <Setter Property="Background" Value="{StaticResource WarningSoftBrush}"/>
+                  <Setter Property="BorderBrush" Value="{StaticResource WarningLineBrush}"/>
+                  <Setter Property="TextElement.Foreground" Value="{StaticResource WarningBrush}"/>
+                </Trigger></Style.Triggers>
+              </Style></Border.Style>
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="YoutubeCancel" DockPanel.Dock="Right" Content="Annuler" Style="{StaticResource Action}" Margin="10,0,0,0" Visibility="Collapsed"/>
+                  <TextBlock x:Name="YoutubePercent" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="6,0,0,0"/>
+                  <TextBlock x:Name="YoutubeStatus" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </DockPanel>
+                <ProgressBar x:Name="YoutubeProgress" Height="5" Margin="0,9,0,0" Foreground="{StaticResource AccentBrush}"
+                             Visibility="Collapsed" AutomationProperties.Name="Progression de l’étape en cours"/>
               </StackPanel>
             </Border>
             <Border x:Name="YoutubeResult" Style="{StaticResource ConversionResult}" Tag="Complet" Margin="0,12,0,0" Visibility="Collapsed">
               <StackPanel>
-                <TextBlock x:Name="YoutubeResultTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Left" Text="&#xE930;" Style="{StaticResource Glyph}" Margin="0,0,8,0" Foreground="{StaticResource SuccessBrush}"/>
+                  <TextBlock x:Name="YoutubeResultTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                </DockPanel>
                 <TextBlock x:Name="YoutubeSavedPath" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                <Button x:Name="YoutubeOpenFolder" Content="Ouvrir le dossier" Style="{StaticResource Action}"
+                <Button x:Name="YoutubeOpenFolder" Content="Ouvrir le dossier" Style="{StaticResource PrimaryAction}"
                         HorizontalAlignment="Left" Margin="0,10,0,0"/>
               </StackPanel>
             </Border>
@@ -1725,223 +2073,232 @@
           <StackPanel x:Name="OtherPage" Visibility="Collapsed">
             <StackPanel.Resources>
               <Style x:Key="CatalogCardButton" TargetType="Button">
-                <Setter Property="Margin" Value="5,0,5,10"/>
-                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="5,0,5,10"/>
                 <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                <Setter Property="Template"><Setter.Value>
-                  <ControlTemplate TargetType="Button">
-                    <Border x:Name="Tile" CornerRadius="10" Padding="16,15,16,16" BorderThickness="1"
-                            BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource SurfaceBrush}">
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                  <Grid>
+                    <Border x:Name="Tile" Background="White" BorderBrush="#D8DFEB" BorderThickness="1" CornerRadius="10" Padding="16,14">
                       <Grid>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                        <Grid>
-                          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                          <Border x:Name="IconTile" Width="30" Height="30" Background="#EAF0FF" CornerRadius="7">
-                            <TextBlock x:Name="ToolIcon" Text="{Binding Icon}" Style="{StaticResource Glyph}" FontSize="16" Foreground="#395ABF" HorizontalAlignment="Center"/>
-                          </Border>
-                          <TextBlock x:Name="FamilyName" Grid.Column="1" Text="{Binding Family}" FontWeight="SemiBold" FontSize="12"
-                                     Foreground="#3F5FB7" VerticalAlignment="Center" Margin="8,0,6,0"/>
-                          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="FavoriteStar" Text="&#xE735;" Style="{StaticResource Glyph}" FontSize="14" Foreground="{StaticResource AccentBrush}"
-                                       Visibility="Collapsed" Margin="0,0,9,0" ToolTip="Favori"/>
-                            <Path x:Name="OpenArrow" Width="13" Height="12" Stretch="Uniform" Data="M1,6 L12,6 M7,1 L12,6 7,11"
-                                  Stroke="#71809B" StrokeThickness="1.35" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                          </StackPanel>
-                        </Grid>
-                        <TextBlock Grid.Row="1" Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"
-                                   Margin="0,11,0,4" TextWrapping="Wrap"/>
-                        <TextBlock Grid.Row="2" Text="{Binding Summary}" FontSize="13" LineHeight="18" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border x:Name="IconTile" Width="38" Height="38" CornerRadius="10" VerticalAlignment="Top" Background="#E8EEFD">
+                          <TextBlock x:Name="ToolIcon" Text="{Binding Icon}" Style="{StaticResource Glyph}" FontSize="19" Foreground="#395BB1" HorizontalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                          <DockPanel>
+                            <Path x:Name="OpenArrow" DockPanel.Dock="Right" Width="12" Height="10" Stretch="Uniform" Data="M1,6 H12 M7,1 L12,6 7,11"
+                                  Stroke="#72809A" StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="FavoriteStar" DockPanel.Dock="Right" Text="&#xE735;" Style="{StaticResource Glyph}" FontSize="13" Foreground="#845D19"
+                                       Margin="4,0,10,0" Visibility="Collapsed" ToolTip="Favori"/>
+                            <TextBlock x:Name="FamilyName" Text="{Binding Family}" Foreground="#455E94" FontSize="12" FontWeight="SemiBold"/>
+                          </DockPanel>
+                          <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"
+                                     Margin="0,3,0,3" TextWrapping="Wrap"/>
+                          <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource MutedBrush}" FontSize="13" LineHeight="19" TextWrapping="Wrap"/>
+                        </StackPanel>
                       </Grid>
                     </Border>
-                    <ControlTemplate.Triggers>
-                      <DataTrigger Binding="{Binding Family}" Value="Réseau">
-                        <Setter TargetName="IconTile" Property="Background" Value="#E1F4F1"/>
-                        <Setter TargetName="ToolIcon" Property="Foreground" Value="#11726F"/>
-                        <Setter TargetName="FamilyName" Property="Foreground" Value="#176C69"/>
-                      </DataTrigger>
-                      <Trigger Property="AutomationProperties.ItemStatus" Value="Favori">
-                        <Setter TargetName="FavoriteStar" Property="Visibility" Value="Visible"/>
-                      </Trigger>
-                      <DataTrigger Binding="{Binding Family}" Value="Système">
-                        <Setter TargetName="IconTile" Property="Background" Value="#F0EAFB"/>
-                        <Setter TargetName="ToolIcon" Property="Foreground" Value="#7651AA"/>
-                        <Setter TargetName="FamilyName" Property="Foreground" Value="#73529E"/>
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding Family}" Value="Fichiers">
-                        <Setter TargetName="IconTile" Property="Background" Value="#FFF0DE"/>
-                        <Setter TargetName="ToolIcon" Property="Foreground" Value="#90602B"/>
-                        <Setter TargetName="FamilyName" Property="Foreground" Value="#885924"/>
-                      </DataTrigger>
-                      <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="Tile" Property="Background" Value="#F8FAFF"/>
-                        <Setter TargetName="Tile" Property="BorderBrush" Value="#97A9E6"/>
-                        <Setter TargetName="OpenArrow" Property="Stroke" Value="{DynamicResource AccentBrush}"/>
-                      </Trigger>
-                      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tile" Property="Background" Value="#ECF0FD"/></Trigger>
-                      <Trigger Property="IsKeyboardFocused" Value="True">
-                        <Setter TargetName="Tile" Property="BorderThickness" Value="2"/>
-                        <Setter TargetName="Tile" Property="Padding" Value="15,14,15,15"/>
-                        <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                      </Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value></Setter>
+                    <Border x:Name="CardFocus" BorderBrush="#3656C2" BorderThickness="2" CornerRadius="10" Visibility="Collapsed" IsHitTestVisible="False"/>
+                  </Grid>
+                  <ControlTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Family}" Value="Réseau">
+                      <Setter TargetName="IconTile" Property="Background" Value="#E1F2EE"/><Setter TargetName="ToolIcon" Property="Foreground" Value="#196C65"/>
+                      <Setter TargetName="FamilyName" Property="Foreground" Value="#286C66"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Family}" Value="Système">
+                      <Setter TargetName="IconTile" Property="Background" Value="#EFE9FA"/><Setter TargetName="ToolIcon" Property="Foreground" Value="#715099"/>
+                      <Setter TargetName="FamilyName" Property="Foreground" Value="#70538F"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Family}" Value="Fichiers">
+                      <Setter TargetName="IconTile" Property="Background" Value="#FCEDD9"/><Setter TargetName="ToolIcon" Property="Foreground" Value="#845922"/>
+                      <Setter TargetName="FamilyName" Property="Foreground" Value="#805923"/>
+                    </DataTrigger>
+                    <Trigger Property="AutomationProperties.ItemStatus" Value="Favori"><Setter TargetName="FavoriteStar" Property="Visibility" Value="Visible"/></Trigger>
+                    <Trigger Property="Tag" Value="Premier résultat">
+                      <Setter TargetName="Tile" Property="BorderBrush" Value="#8198CD"/>
+                      <Setter TargetName="OpenArrow" Property="Stroke" Value="{StaticResource AccentBrush}"/>
+                    </Trigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Tile" Property="Background" Value="#F9FAFF"/><Setter TargetName="Tile" Property="BorderBrush" Value="#94A6D6"/>
+                      <Setter TargetName="OpenArrow" Property="Stroke" Value="{StaticResource AccentBrush}"/>
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tile" Property="Background" Value="#E9EFFC"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CardFocus" Property="Visibility" Value="Visible"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
               </Style>
               <Style x:Key="CatalogFilter" TargetType="RadioButton">
-                <Setter Property="Cursor" Value="Hand"/>
-                <Setter Property="GroupName" Value="CatalogFamily"/>
+                <Setter Property="Cursor" Value="Hand"/><Setter Property="GroupName" Value="CatalogFamily"/>
+                <Setter Property="Margin" Value="2"/><Setter Property="Padding" Value="8,5"/><Setter Property="MinHeight" Value="32"/>
+                <Setter Property="Foreground" Value="#43516A"/><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/>
                 <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                <Setter Property="Margin" Value="0,0,6,5"/>
-                <Setter Property="Padding" Value="13,5"/>
-                <Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-                <Setter Property="Template"><Setter.Value>
-                  <ControlTemplate TargetType="RadioButton">
-                    <Grid>
-                      <Border x:Name="FilterFrame" CornerRadius="15" BorderThickness="1" Padding="{TemplateBinding Padding}" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}">
-                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                      </Border>
-                      <Border x:Name="FilterFocus" CornerRadius="15" BorderThickness="2" BorderBrush="{DynamicResource InkBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="FilterFrame" Property="Background" Value="#EDF1FF"/></Trigger>
-                      <Trigger Property="IsChecked" Value="True">
-                        <Setter TargetName="FilterFrame" Property="Background" Value="{DynamicResource AccentBrush}"/>
-                        <Setter TargetName="FilterFrame" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                        <Setter Property="Foreground" Value="White"/>
-                      </Trigger>
-                      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FilterFocus" Property="Visibility" Value="Visible"/></Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value></Setter>
-                <Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=WrapPanel}}" Value="Compact">
-                  <Setter Property="Padding" Value="8,5"/><Setter Property="Margin" Value="0,0,3,5"/>
-                </DataTrigger></Style.Triggers>
-              </Style>
-            </StackPanel.Resources>
-            <Border CornerRadius="13">
-              <Border.Background>
-                <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.2">
-                  <GradientStop Color="#192648" Offset="0"/><GradientStop Color="#21346D" Offset=".60"/><GradientStop Color="#304D9B" Offset="1"/>
-                </LinearGradientBrush>
-              </Border.Background>
-              <Grid x:Name="CatalogHeroContent" Margin="26,20,25,23">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock x:Name="CatalogTitle" Text="Catalogue d’outils" FontSize="35" Foreground="White" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                  <TextBlock Text="Diagnostiquez votre PC, testez votre réseau et convertissez vos fichiers."
-                             Margin="1,4,0,0" Foreground="#DEE6FF" FontSize="14" TextWrapping="Wrap"/>
-                  <Grid Margin="0,17,0,0">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="465"/></Grid.ColumnDefinitions>
-                    <Border x:Name="CatalogSearchFrame" CornerRadius="7">
-                      <Border.Style>
-                        <Style TargetType="Border">
-                          <Setter Property="Background" Value="White"/><Setter Property="BorderThickness" Value="2"/>
-                          <Setter Property="BorderBrush" Value="White"/>
-                          <Style.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="#8FAAFF"/></Trigger></Style.Triggers>
-                        </Style>
-                      </Border.Style>
-                      <Grid MinHeight="36">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" Foreground="#556789" FontSize="15" HorizontalAlignment="Center" IsHitTestVisible="False"/>
-                        <TextBox x:Name="CatalogSearch" Grid.Column="1" FontSize="14" Foreground="#1A2438" CaretBrush="#3656D4"
-                                 Background="Transparent" Padding="0" BorderThickness="0" VerticalContentAlignment="Center" FocusVisualStyle="{x:Null}"
-                                 AutomationProperties.Name="Rechercher un outil" AutomationProperties.AcceleratorKey="Ctrl+K">
-                          <TextBox.Template><ControlTemplate TargetType="TextBox">
-                            <Border Background="Transparent"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"/></Border>
-                          </ControlTemplate></TextBox.Template>
-                        </TextBox>
-                        <TextBlock Grid.Column="1" Text="Rechercher un outil ou un format…" VerticalAlignment="Center" FontSize="14"
-                                   Foreground="#586780" TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
-                          <TextBlock.Style><Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=CatalogSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-                          </Style></TextBlock.Style>
-                        </TextBlock>
-                        <Border Grid.Column="2" VerticalAlignment="Center" Padding="5,1" Margin="5,0,7,0" CornerRadius="3" IsHitTestVisible="False"
-                                Background="#F4F6FB" BorderBrush="#DCE2EF" BorderThickness="1">
-                          <Border.Style><Style TargetType="Border">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=CatalogSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-                          </Style></Border.Style>
-                          <TextBlock Text="Ctrl+K" FontSize="11" Foreground="#526078"/>
-                        </Border>
-                        <Button x:Name="CatalogClear" Grid.Column="2" Style="{StaticResource Action}" Padding="7,4" Margin="2,1,2,1"
-                                Visibility="Collapsed" ToolTip="Effacer la recherche" AutomationProperties.Name="Effacer la recherche">
-                          <TextBlock Text="&#xE711;" Style="{StaticResource Glyph}" FontSize="12"/>
-                        </Button>
-                      </Grid>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+                  <Grid>
+                    <Border x:Name="Tab" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock x:Name="Star" Text="&#xE734;" Style="{StaticResource Glyph}" FontSize="12" Visibility="Collapsed" Margin="0,0,5,0"/>
+                        <ContentPresenter VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Border>
+                    <Border x:Name="TabFocus" CornerRadius="6" BorderThickness="2" BorderBrush="#4A69B3" Visibility="Collapsed" IsHitTestVisible="False">
+                      <Border CornerRadius="4" BorderThickness="1" BorderBrush="White"/>
                     </Border>
                   </Grid>
-                </StackPanel>
-                <Viewbox x:Name="CatalogArt" Grid.Column="1" Width="234" MaxHeight="136" Margin="13,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Focusable="False">
-                  <Canvas Width="266" Height="154" ClipToBounds="True">
-                    <Rectangle Width="266" Height="154">
-                      <Rectangle.Fill><RadialGradientBrush Center=".59,.55" RadiusX=".49" RadiusY=".55">
-                        <GradientStop Color="#A34E79F5" Offset="0"/><GradientStop Color="#004E79F5" Offset="1"/>
-                      </RadialGradientBrush></Rectangle.Fill>
-                    </Rectangle>
-                    <Rectangle Canvas.Left="1" Canvas.Top="1" Width="264" Height="151" Opacity=".38">
-                      <Rectangle.Fill><DrawingBrush TileMode="Tile" Viewport="0,0,11,11" ViewportUnits="Absolute" Viewbox="0,0,11,11" ViewboxUnits="Absolute">
-                        <DrawingBrush.Drawing><GeometryDrawing Brush="#94A9E7"><GeometryDrawing.Geometry><EllipseGeometry Center="2,2" RadiusX=".7" RadiusY=".7"/></GeometryDrawing.Geometry></GeometryDrawing></DrawingBrush.Drawing>
-                      </DrawingBrush></Rectangle.Fill>
-                    </Rectangle>
-                    <Path Data="M13,100 H42 L51,92 M202,32 L217,19 H251 M190,133 H219 L230,122 H253" Stroke="#6585CF" StrokeThickness="1"/>
-                    <Ellipse Canvas.Left="10" Canvas.Top="98" Width="4" Height="4" Fill="#A3BDFB"/>
-                    <Ellipse Canvas.Left="250" Canvas.Top="17" Width="4" Height="4" Fill="#A3BDFB"/>
-                    <Ellipse Canvas.Left="251" Canvas.Top="120" Width="4" Height="4" Fill="#A3BDFB"/>
-                    <Canvas>
-                      <Canvas.RenderTransform><MatrixTransform Matrix="1,-0.20,0.15,0.95,44,58"/></Canvas.RenderTransform>
-                      <Rectangle Canvas.Left="24" Canvas.Top="-16" Width="146" Height="88" RadiusX="5" RadiusY="5" Fill="#344E92" Stroke="#788ECD" StrokeThickness="1"/>
-                      <Rectangle Canvas.Left="12" Canvas.Top="-8" Width="146" Height="88" RadiusX="5" RadiusY="5" Fill="#344E93" Stroke="#9BAFE7" StrokeThickness="1.1"/>
-                      <Rectangle Width="146" Height="88" RadiusX="5" RadiusY="5" Stroke="#BCD1FF" StrokeThickness="1.5">
-                        <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                          <GradientStop Color="#547ADD" Offset="0"/><GradientStop Color="#3758AB" Offset=".6"/><GradientStop Color="#2C458A" Offset="1"/>
-                        </LinearGradientBrush></Rectangle.Fill>
-                      </Rectangle>
-                      <Path Data="M1,15 H145" Stroke="#A2BDFB" StrokeThickness="1"/>
-                      <Ellipse Canvas.Left="7" Canvas.Top="6" Width="3" Height="3" Fill="#DAE8FF"/>
-                      <Ellipse Canvas.Left="14" Canvas.Top="6" Width="3" Height="3" Fill="#B2C9FF"/>
-                      <Ellipse Canvas.Left="21" Canvas.Top="6" Width="3" Height="3" Fill="#92B1F7"/>
-                      <Path Data="M9,33 H137 M9,49 H137 M9,65 H137 M29,22 V76 M51,22 V76 M73,22 V76 M95,22 V76 M117,22 V76"
-                            Stroke="#6485D1" StrokeThickness=".65"/>
-                      <Path Data="M9,60 L32,60 40,54 53,55 65,31 76,66 87,45 102,48 114,37 135,37" Stroke="#CDEBFF" StrokeThickness="2.5"
-                            StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                      <Ellipse Canvas.Left="132.5" Canvas.Top="34.5" Width="5" Height="5" Fill="#EAF8FF"/>
-                      <Path Data="M10,79 H25 M29,79 H40" Stroke="#94B5FF" StrokeThickness="1.5"/>
-                    </Canvas>
-                  </Canvas>
-                </Viewbox>
-              </Grid>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="Tag" Value="Favoris"><Setter TargetName="Star" Property="Visibility" Value="Visible"/></Trigger>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tab" Property="Background" Value="#E3E9F5"/></Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="Tab" Property="Background" Value="#283C67"/><Setter Property="Foreground" Value="White"/>
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tab" Property="Opacity" Value="0.84"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="TabFocus" Property="Visibility" Value="Visible"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+              </Style>
+            </StackPanel.Resources>
+
+            <Border x:Name="CatalogHeader" CornerRadius="13" BorderBrush="#CCD7EA" BorderThickness="1" Padding="24,18,24,22">
+              <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#E8EEFC" Offset="0"/><GradientStop Color="#F1F5FE" Offset=".68"/><GradientStop Color="#ECF4F5" Offset="1"/>
+              </LinearGradientBrush></Border.Background>
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="CatalogGuided" DockPanel.Dock="Right" Style="{StaticResource Action}" Background="Transparent" BorderBrush="Transparent"
+                          FontSize="13" Foreground="#3C5387" Padding="7,5" Margin="6,0,0,0" VerticalAlignment="Center"
+                          AutomationProperties.Name="Ouvrir le dépannage guidé" ToolTip="Choisir un contrôle à partir d’un symptôme">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock x:Name="CatalogGuidedLabel" Text="Dépannage guidé"/>
+                      <TextBlock Text="&#xE72A;" Style="{StaticResource Glyph}" FontSize="12" Margin="6,0,0,0"/>
+                    </StackPanel>
+                  </Button>
+                  <TextBlock x:Name="CatalogTitle" Text="Trouver un outil" FontSize="33" FontWeight="SemiBold" Foreground="#192943" TextWrapping="Wrap"/>
+                </DockPanel>
+                <Border x:Name="CatalogSearchFrame" MinHeight="48" CornerRadius="9" Margin="0,13,0,0" Padding="2,0">
+                  <Border.Style><Style TargetType="Border">
+                    <Setter Property="Background" Value="White"/><Setter Property="BorderThickness" Value="2"/><Setter Property="BorderBrush" Value="#788CA8"/>
+                    <Style.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#5F769C"/></Trigger>
+                      <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="#4969C4"/></Trigger>
+                    </Style.Triggers>
+                  </Style></Border.Style>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="&#xE721;" Style="{StaticResource Glyph}" FontSize="17" Foreground="#53688D" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+                    <TextBox x:Name="CatalogSearch" Grid.Column="1" FontSize="15" Foreground="{StaticResource TextBrush}" Background="Transparent" BorderThickness="0"
+                             Padding="0" VerticalContentAlignment="Center" FocusVisualStyle="{x:Null}" CaretBrush="{StaticResource AccentBrush}"
+                             AutomationProperties.Name="Rechercher un outil par nom, symptôme ou format" AutomationProperties.AcceleratorKey="Ctrl+K"
+                             AutomationProperties.HelpText="Entrée ouvre le premier résultat. Flèche bas place le focus dans les résultats.">
+                      <TextBox.Template><ControlTemplate TargetType="TextBox">
+                        <Border Background="Transparent"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"/></Border>
+                      </ControlTemplate></TextBox.Template>
+                    </TextBox>
+                    <TextBlock Grid.Column="1" Text="Ex. PC lent, débit, MP3…" VerticalAlignment="Center" FontSize="15"
+                               Foreground="#586780" TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
+                      <TextBlock.Style><Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=CatalogSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                      </Style></TextBlock.Style>
+                    </TextBlock>
+                    <Border Grid.Column="3" VerticalAlignment="Center" Padding="6,2" Margin="4,0,8,0" CornerRadius="4" IsHitTestVisible="False"
+                            Background="#F5F7FC" BorderBrush="#DAE1EE" BorderThickness="1">
+                      <Border.Style><Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=CatalogSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                      </Style></Border.Style>
+                      <TextBlock Text="Ctrl+K" FontSize="11" Foreground="#4F607B"/>
+                    </Border>
+                    <Button x:Name="CatalogClear" Grid.Column="2" Style="{StaticResource Action}" Width="32" Height="32" Padding="0" BorderBrush="Transparent"
+                            Visibility="Collapsed" ToolTip="Effacer la recherche" AutomationProperties.Name="Effacer la recherche">
+                      <TextBlock Text="&#xE711;" Style="{StaticResource Glyph}" FontSize="12"/>
+                    </Button>
+                    <Button x:Name="CatalogOpenFirst" Grid.Column="3" Style="{StaticResource PrimaryAction}" Margin="4,0,4,0" Padding="10,4"
+                            Height="32" FontSize="13" Visibility="Collapsed" AutomationProperties.AcceleratorKey="Entrée">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Ouvrir" VerticalAlignment="Center"/>
+                        <Border x:Name="CatalogEnterKey" BorderBrush="#ADBFFF" BorderThickness="1" CornerRadius="3" Padding="4,0" Margin="7,0,0,0" VerticalAlignment="Center">
+                          <TextBlock Text="Entrée" FontSize="11" FontWeight="Normal"/>
+                        </Border>
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                </Border>
+              </StackPanel>
             </Border>
-            <Grid Margin="0,19,0,9">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid x:Name="CatalogToolbar" Margin="0,18,0,10">
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-              <WrapPanel x:Name="CatalogFilters" VerticalAlignment="Center" AutomationProperties.Name="Filtrer par famille">
-                <RadioButton x:Name="CatalogAll" Content="Tous" Tag="" IsChecked="True" Style="{StaticResource CatalogFilter}"/>
-                <RadioButton x:Name="CatalogHardware" Content="Matériel" Tag="Matériel" Style="{StaticResource CatalogFilter}"/>
-                <RadioButton x:Name="CatalogNetwork" Content="Réseau" Tag="Réseau" Style="{StaticResource CatalogFilter}"/>
-                <RadioButton x:Name="CatalogSystem" Content="Système" Tag="Système" Style="{StaticResource CatalogFilter}"/>
-                <RadioButton x:Name="CatalogFiles" Content="Fichiers" Tag="Fichiers" Style="{StaticResource CatalogFilter}"/>
-              </WrapPanel>
-              <TextBlock x:Name="CatalogCount" Grid.Column="1" Margin="0,1,0,5" VerticalAlignment="Center" HorizontalAlignment="Right"
-                         FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="CatalogHeading" Text="Tous les outils" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <Border Background="#E7ECF5" CornerRadius="6" Margin="8,0,0,0" Padding="7,2" VerticalAlignment="Center">
+                  <TextBlock x:Name="CatalogCount" Foreground="#41516D" FontSize="12" FontWeight="SemiBold"/>
+                </Border>
+              </StackPanel>
+              <Border x:Name="CatalogFilterFrame" Grid.Column="1" Background="#EAEEF5" CornerRadius="8" Padding="2">
+                <UniformGrid x:Name="CatalogFilters" Columns="6" AutomationProperties.Name="Filtrer le catalogue">
+                  <RadioButton x:Name="CatalogAll" Content="Tous" Tag="" IsChecked="True" Style="{StaticResource CatalogFilter}"/>
+                  <RadioButton x:Name="CatalogHardware" Content="Matériel" Tag="Matériel" Style="{StaticResource CatalogFilter}"/>
+                  <RadioButton x:Name="CatalogNetwork" Content="Réseau" Tag="Réseau" Style="{StaticResource CatalogFilter}"/>
+                  <RadioButton x:Name="CatalogSystem" Content="Système" Tag="Système" Style="{StaticResource CatalogFilter}"/>
+                  <RadioButton x:Name="CatalogFiles" Content="Fichiers" Tag="Fichiers" Style="{StaticResource CatalogFilter}"/>
+                  <RadioButton x:Name="CatalogFavorites" Content="Favoris" Tag="Favoris" Style="{StaticResource CatalogFilter}"/>
+                </UniformGrid>
+              </Border>
             </Grid>
             <StackPanel x:Name="CatalogItems">
-              <UniformGrid x:Name="CatalogGrid" Columns="3" Margin="-5,0,-5,0"/>
+              <UniformGrid x:Name="CatalogGrid" Columns="2" Margin="-5,0,-5,0"/>
             </StackPanel>
-            <Border Style="{StaticResource Card}" Margin="0,0,0,8" Visibility="{Binding Visibility, ElementName=CatalogEmpty}">
-              <StackPanel HorizontalAlignment="Center" Margin="6,12">
-                <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="22" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center"/>
-                <TextBlock x:Name="CatalogEmpty" Text="Aucun outil trouvé" FontSize="19" FontWeight="SemiBold" Margin="0,9,0,3"
+            <Border Style="{StaticResource Card}" Padding="18,22" Visibility="{Binding Visibility, ElementName=CatalogEmpty}">
+              <StackPanel HorizontalAlignment="Center" MaxWidth="455">
+                <Border Width="40" Height="40" CornerRadius="12" Background="#EAF0FB" HorizontalAlignment="Center">
+                  <TextBlock x:Name="CatalogEmptyIcon" Text="&#xE721;" Style="{StaticResource Glyph}" FontSize="19" Foreground="#496395" HorizontalAlignment="Center"/>
+                </Border>
+                <TextBlock x:Name="CatalogEmpty" Text="Aucun outil trouvé" FontSize="19" FontWeight="SemiBold" Margin="0,8,0,4"
                            TextAlignment="Center" TextWrapping="Wrap" Visibility="Collapsed"/>
-                <TextBlock Text="Essayez un autre mot ou affichez tous les outils." Foreground="{DynamicResource MutedBrush}" TextAlignment="Center" TextWrapping="Wrap"/>
-                <Button x:Name="CatalogReset" Content="Afficher tous les outils" Style="{StaticResource Action}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                <TextBlock x:Name="CatalogEmptyDetail" Foreground="{StaticResource MutedBrush}" TextAlignment="Center" TextWrapping="Wrap"/>
+                <StackPanel x:Name="CatalogEmptyActions" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                  <Button x:Name="CatalogBroaden" Content="Rechercher dans tous les outils" Style="{StaticResource PrimaryAction}" HorizontalAlignment="Center" Margin="3" Visibility="Collapsed"/>
+                  <Button x:Name="CatalogChooseFavorites" Content="Choisir mes favoris" Style="{StaticResource PrimaryAction}" HorizontalAlignment="Center" Margin="3" Visibility="Collapsed"/>
+                  <Button x:Name="CatalogReset" Content="Afficher tous les outils" Style="{StaticResource Action}" HorizontalAlignment="Center" Margin="3"/>
+                </StackPanel>
               </StackPanel>
             </Border>
           </StackPanel>
           <StackPanel x:Name="HelpPage" Visibility="Collapsed"/>
           <StackPanel x:Name="SettingsView" Visibility="Collapsed">
+            <Border x:Name="SettingsUpdateCard" Style="{StaticResource Card}" Margin="0,0,0,22">
+              <StackPanel>
+                <DockPanel>
+                  <Border DockPanel.Dock="Left" Width="42" Height="42" Margin="0,0,12,0" CornerRadius="10"
+                          Background="{StaticResource AccentSoftBrush}" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE895;" Style="{StaticResource Glyph}" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentBrush}"/>
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Mises à jour" Style="{StaticResource ConverterHeading}" Margin="0"/>
+                    <TextBlock x:Name="SettingsInstalledVersion" Foreground="{StaticResource MutedBrush}" FontSize="13" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </DockPanel>
+                <Border Height="1" Margin="0,15" Background="{StaticResource LineBrush}"/>
+                <Grid x:Name="SettingsUpdateBody">
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                  <StackPanel x:Name="SettingsUpdateSummary" VerticalAlignment="Center">
+                    <TextBlock x:Name="SettingsUpdateStatus" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="SettingsUpdateDetail" Style="{StaticResource ConverterMessage}" Margin="0,4,0,0"
+                               Text="{Binding Text, ElementName=UpdateMessage}"/>
+                    <TextBlock x:Name="SettingsUpdateTime" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                    <ProgressBar x:Name="SettingsUpdateProgress" Height="6" Margin="0,9,0,0" Maximum="100" Foreground="{StaticResource AccentBrush}"
+                                 Value="{Binding Value, ElementName=UpdateProgress, Mode=OneWay}" Visibility="{Binding Visibility, ElementName=UpdateProgress}"
+                                 AutomationProperties.Name="Progression du téléchargement"/>
+                  </StackPanel>
+                  <WrapPanel x:Name="SettingsUpdateActions" Grid.Column="1" VerticalAlignment="Center">
+                    <Button x:Name="SettingsUpdatePrimary" Style="{StaticResource PrimaryAction}" Margin="0,0,6,4"/>
+                    <Button x:Name="SettingsUpdateSecondary" Style="{StaticResource Action}" Margin="0,0,0,4" Visibility="Collapsed"/>
+                  </WrapPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="Personnalisation des outils" Style="{StaticResource ConverterHeading}" Margin="0,0,0,3"/>
+            <TextBlock Text="Choisissez les outils du menu latéral et les favoris qui apparaissent en premier dans le catalogue."
+                       TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,12"/>
             <TextBlock x:Name="SettingsNotice" Visibility="Collapsed" TextWrapping="Wrap"
                        Foreground="{DynamicResource WarningBrush}" Margin="0,0,0,12"/>
           </StackPanel>

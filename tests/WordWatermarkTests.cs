@@ -86,9 +86,11 @@ namespace AtelierPC
             return pkg.GetPart(PackUriHelper.ResolvePartUri(from.Uri, from.GetRelationship(id).TargetUri));
         }
 
-        static void CheckWordPixels(BitmapSource source, bool repeated)
+        static void CheckWordPixels(BitmapSource source, bool repeated, WatermarkTone tone)
         {
             var small = new TransformedBitmap(source, new ScaleTransform(160.0 / source.PixelWidth, 200.0 / source.PixelHeight));
+            Check(HasWhiteWatermarkInk(small) == (tone == WatermarkTone.Light),
+                "Le filigrane intégré dans le document Word conserve sa teinte");
             var bitmap = new FormatConvertedBitmap(small, PixelFormats.Bgra32, null, 0);
             int stride = bitmap.PixelWidth * 4;
             byte[] pixels = new byte[stride * bitmap.PixelHeight];
@@ -105,7 +107,7 @@ namespace AtelierPC
                 "Le PNG rouvert contient des lettres visibles à l’emplacement choisi et un fond transparent");
         }
 
-        static void CheckWordCopy(string path, bool repeated)
+        static void CheckWordCopy(string path, bool repeated, WatermarkTone tone)
         {
             using (var pkg = Package.Open(path, FileMode.Open, FileAccess.Read))
             {
@@ -155,7 +157,7 @@ namespace AtelierPC
                         {
                             var frame = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
                             Check((frame.PixelWidth < frame.PixelHeight) == (i == 0), "Le PNG du motif suit l’orientation de la section");
-                            if (kind == "default" && i == 0) CheckWordPixels(frame, repeated);
+                            if (kind == "default" && i == 0) CheckWordPixels(frame, repeated, tone);
                         }
                     }
                 }
@@ -178,8 +180,9 @@ namespace AtelierPC
                     foreach (bool repeat in new[] { false, true })
                     {
                         string output = Path.Combine(dir, repeat ? "répété.docx" : "unique.docx");
-                        source.WriteCopy(output, new WatermarkOptions("Réservé à Léa", repeat, WatermarkPosition.Center, 0.08, 0.5), CancellationToken.None);
-                        CheckWordCopy(output, repeat);
+                        var tone = repeat ? WatermarkTone.Light : WatermarkTone.Dark;
+                        source.WriteCopy(output, new WatermarkOptions("Réservé à Léa", repeat, WatermarkPosition.Center, 0.08, 0.5, tone), CancellationToken.None);
+                        CheckWordCopy(output, repeat, tone);
                     }
                     string cancelled = Path.Combine(dir, "annulé.docx");
                     bool stopped = false;

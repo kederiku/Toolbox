@@ -12,7 +12,7 @@ namespace AtelierPC
     {
         void BuildStartView(NavigationPage[] tools, NavigationPage catalog)
         {
-            AddSymptom("StartPerformance", "Mon PC est lent", "Processeur, mémoire et espace disque", tools.Single(t => t.NavName == "PerformanceNav"));
+            AddSymptom("StartPerformance", "Mon PC est lent", "Capturer la lenteur et identifier les ressources sollicitées", tools.Single(t => t.NavName == "PerformanceNav"));
             AddSymptom("StartNetwork", "Internet ne fonctionne plus", "Connexion à la box et accès Internet", tools.Single(t => t.NavName == "NetworkRepairNav"));
             AddSymptom("StartDevices", "Un appareil ne fonctionne plus", "Périphériques et erreurs de pilote", diagnosticPage);
             AddSymptom("StartSpeed", "Ma connexion est lente", "Latence et débits en réception et en envoi", tools.Single(t => t.NavName == "SpeedNav"));

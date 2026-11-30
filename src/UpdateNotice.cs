@@ -14,7 +14,7 @@ namespace AtelierPC
 {
     internal sealed class UpdateNotice
     {
-        enum Step { Available, Downloading, Ready, Preparing, Manual }
+        enum Step { Unchecked, Checking, Current, CheckFailed, Available, Downloading, Ready, Preparing, Manual }
 
         static readonly ConditionalWeakTable<Window, List<Func<bool>>> activeTools = new ConditionalWeakTable<Window, List<Func<bool>>>();
 
@@ -23,6 +23,11 @@ namespace AtelierPC
         readonly TextBlock message;
         readonly ProgressBar progress;
         readonly Button primary, secondary;
+        readonly FrameworkElement settings;
+        readonly TextBlock status, lastCheck;
+        readonly Button settingsPrimary, settingsSecondary;
+        readonly Func<CancellationToken, UpdateRelease> lookupRelease;
+        readonly Action<UpdateRelease, string, CancellationToken, Action<int>> downloadRelease;
         readonly CancellationTokenSource lifetime = new CancellationTokenSource();
         readonly string target = Assembly.GetExecutingAssembly().Location;
         UpdateRelease release;
@@ -30,25 +35,43 @@ namespace AtelierPC
         UpdateHandoff handoff;
         string stagedFile;
         Step step;
-        bool closed, closeWhenIdle;
+        bool closed, closeWhenIdle, showBanner;
 
-        internal UpdateNotice(Window window)
+        internal UpdateNotice(Window window, Func<CancellationToken, UpdateRelease> lookupRelease = null,
+            Action<UpdateRelease, string, CancellationToken, Action<int>> downloadRelease = null)
         {
             this.window = window;
+            var installed = Assembly.GetExecutingAssembly().GetName().Version;
+            this.lookupRelease = lookupRelease ?? (token => UpdateRelease.Check(installed, token));
+            this.downloadRelease = downloadRelease ?? ((update, path, token, report) => update.Download(path, token, report));
             banner = (Border)window.FindName("UpdateBanner");
             message = (TextBlock)window.FindName("UpdateMessage");
             progress = (ProgressBar)window.FindName("UpdateProgress");
             primary = (Button)window.FindName("UpdatePrimary");
             secondary = (Button)window.FindName("UpdateSecondary");
-            primary.Click += async delegate {
-                if (step == Step.Available) await DownloadAsync();
-                else if (step == Step.Ready) await RestartAsync();
-                else if (step == Step.Manual) OpenRelease();
+            settings = (FrameworkElement)window.FindName("SettingsView");
+            status = (TextBlock)window.FindName("SettingsUpdateStatus");
+            lastCheck = (TextBlock)window.FindName("SettingsUpdateTime");
+            settingsPrimary = (Button)window.FindName("SettingsUpdatePrimary");
+            settingsSecondary = (Button)window.FindName("SettingsUpdateSecondary");
+            ((TextBlock)window.FindName("SettingsInstalledVersion")).Text = "Version installée · " + installed.ToString(3);
+            var body = (Grid)window.FindName("SettingsUpdateBody");
+            var actions = (WrapPanel)window.FindName("SettingsUpdateActions");
+            var summary = (StackPanel)window.FindName("SettingsUpdateSummary");
+            body.SizeChanged += delegate {
+                bool compact = body.ActualWidth < 640;
+                Grid.SetColumnSpan(summary, compact ? 2 : 1);
+                Grid.SetColumnSpan(actions, compact ? 2 : 1);
+                Grid.SetColumn(actions, compact ? 0 : 1);
+                Grid.SetRow(actions, compact ? 1 : 0);
+                actions.Margin = compact ? new Thickness(0, 10, 0, 0) : new Thickness(16, 0, 0, 0);
             };
-            secondary.Click += delegate {
-                if (operation != null) { operation.Cancel(); secondary.IsEnabled = false; }
-                else { DiscardStage(); banner.Visibility = Visibility.Collapsed; }
-            };
+            settings.IsVisibleChanged += delegate { RenderBanner(); };
+            primary.Click += Activate;
+            settingsPrimary.Click += Activate;
+            secondary.Click += SecondaryAction;
+            settingsSecondary.Click += SecondaryAction;
+            SetStep(Step.Unchecked, "Version à vérifier", "", null, null);
             window.Closing += Closing;
             window.Closed += Closed;
         }
@@ -61,28 +84,90 @@ namespace AtelierPC
         async void FirstRender(object sender, EventArgs e)
         {
             window.ContentRendered -= FirstRender;
-            var current = Assembly.GetExecutingAssembly().GetName().Version;
-            await CheckAsync(token => UpdateRelease.Check(current, token), WindowsIntegrity.IsElevated());
+            if (step == Step.Unchecked) await CheckAsync(lookupRelease, WindowsIntegrity.IsElevated());
         }
 
-        internal async Task CheckAsync(Func<CancellationToken, UpdateRelease> lookup, bool elevated)
+        async void Activate(object sender, RoutedEventArgs e)
         {
+            if (closed || operation != null) return;
+            if (step == Step.Available) await DownloadAsync();
+            else if (step == Step.Ready) await RestartAsync();
+            else if (step == Step.Manual) OpenRelease();
+            else if (step == Step.Unchecked || step == Step.Current || step == Step.CheckFailed)
+                await CheckAsync(lookupRelease, WindowsIntegrity.IsElevated(), false);
+        }
+
+        void SecondaryAction(object sender, RoutedEventArgs e)
+        {
+            if (operation != null)
+            {
+                operation.Cancel();
+                secondary.IsEnabled = settingsSecondary.IsEnabled = false;
+                return;
+            }
+            showBanner = false;
+            if (step == Step.Ready)
+            {
+                DiscardStage();
+                Available(Announcement());
+            }
+            RenderBanner();
+        }
+
+        internal async Task CheckAsync(Func<CancellationToken, UpdateRelease> lookup, bool elevated, bool notify = true)
+        {
+            if (closed || step == Step.Checking || step == Step.Ready || operation != null) return;
             var token = lifetime.Token;
             UpdateRelease found;
+            showBanner = false;
+            SetStep(Step.Checking, "Vérification en cours…", "", null, null);
             try { found = await Task.Run(() => lookup(token), token); }
-            catch (Exception) { return; } // Le catalogue reste disponible si GitHub est inaccessible.
-            if (closed || found == null) return;
+            catch (Exception)
+            {
+                if (closed) return;
+                StampCheck("Dernière tentative");
+                SetStep(Step.CheckFailed, "Vérification impossible", "La version publiée sur GitHub n’a pas pu être vérifiée. Réessayez dans un instant.", null, null);
+                return;
+            }
+            if (closed) return;
+            StampCheck("Dernière vérification");
             release = found;
-            string announcement = "Toolbox " + release.Version + " est disponible (" +
-                (release.Size / 1048576.0).ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) + " Mio).";
+            if (release == null)
+            {
+                SetStep(Step.Current, "Toolbox est à jour", "", null, null);
+                return;
+            }
+            showBanner = notify;
             if (elevated)
-                Manual(announcement + " Relancez Toolbox en mode standard pour installer la mise à jour, ou téléchargez-la sur GitHub.");
-            else Available(announcement);
+                Manual(Announcement() + " Relancez Toolbox en mode standard pour l’installer ici, ou téléchargez-la sur GitHub.");
+            else Available(Announcement());
         }
 
-        void SetStep(Step next, string text, string action, string other)
+        string Announcement()
+        {
+            return "Toolbox " + release.Version + " est disponible (" +
+                (release.Size / 1048576.0).ToString("0.##", CultureInfo.GetCultureInfo("fr-FR")) + " Mio).";
+        }
+
+        void StampCheck(string label)
+        {
+            lastCheck.Text = label + " · " + DateTime.Now.ToString("g", CultureInfo.GetCultureInfo("fr-FR"));
+            lastCheck.Visibility = Visibility.Visible;
+        }
+
+        void RenderBanner()
+        {
+            banner.Visibility = showBanner && !settings.IsVisible ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        void SetStep(Step next, string title, string text, string action, string other)
         {
             step = next;
+            status.Text = title;
+            string ink = next == Step.Current || next == Step.Ready ? "SuccessBrush" :
+                next == Step.CheckFailed || next == Step.Manual ? "WarningBrush" :
+                next == Step.Available || next == Step.Downloading ? "AccentBrush" : "TextBrush";
+            status.SetResourceReference(TextBlock.ForegroundProperty, ink);
             message.Text = text;
             primary.Content = action;
             primary.Visibility = action == null ? Visibility.Collapsed : Visibility.Visible;
@@ -90,34 +175,41 @@ namespace AtelierPC
             secondary.IsEnabled = true;
             secondary.Visibility = other == null ? Visibility.Collapsed : Visibility.Visible;
             progress.Visibility = next == Step.Downloading ? Visibility.Visible : Visibility.Collapsed;
-            banner.Visibility = Visibility.Visible;
+            settingsPrimary.Content = action ?? (next == Step.CheckFailed ? "Réessayer" : "Vérifier les mises à jour");
+            settingsPrimary.IsEnabled = next != Step.Checking;
+            settingsPrimary.Visibility = next == Step.Downloading || next == Step.Preparing ? Visibility.Collapsed : Visibility.Visible;
+            settingsSecondary.Content = other;
+            settingsSecondary.IsEnabled = true;
+            settingsSecondary.Visibility = next == Step.Downloading || next == Step.Ready ? Visibility.Visible : Visibility.Collapsed;
+            RenderBanner();
         }
 
-        void Available(string text) { SetStep(Step.Available, text, "Mettre à jour", "Plus tard"); }
-        void Manual(string text) { SetStep(Step.Manual, text, "Ouvrir la version sur GitHub", "Fermer"); }
-        void Ready(string text) { SetStep(Step.Ready, text, "Redémarrer et installer", "Annuler la mise à jour"); }
+        void Available(string text) { SetStep(Step.Available, "Mise à jour disponible", text, "Mettre à jour", "Plus tard"); }
+        void Manual(string text) { SetStep(Step.Manual, "Installation manuelle", text, "Ouvrir la version sur GitHub", "Fermer"); }
+        void Ready(string text) { SetStep(Step.Ready, "Mise à jour prête", text, "Redémarrer et installer", "Annuler la mise à jour"); }
 
         async Task DownloadAsync()
         {
             var stop = operation = new CancellationTokenSource();
+            showBanner = true;
             progress.Value = 0;
-            SetStep(Step.Downloading, "Téléchargement de Toolbox " + release.Version + "…", null, "Annuler");
+            SetStep(Step.Downloading, "Téléchargement en cours", "Téléchargement de Toolbox " + release.Version + "…", null, "Annuler");
             IProgress<int> report = new Progress<int>(percent => {
                 if (!closed && operation == stop && step == Step.Downloading) progress.Value = percent;
             });
             try
             {
                 stagedFile = UpdateInstaller.CreateStage(target);
-                await Task.Run(() => release.Download(stagedFile, stop.Token, report.Report), stop.Token);
+                await Task.Run(() => downloadRelease(release, stagedFile, stop.Token, report.Report), stop.Token);
                 stop.Token.ThrowIfCancellationRequested();
                 Ready("La mise à jour vers Toolbox " + release.Version + " est prête. Redémarrez pour l’installer.");
             }
-            catch (OperationCanceledException) { DiscardStage(); Available("Téléchargement annulé."); }
+            catch (OperationCanceledException) { DiscardStage(); Available("Téléchargement de Toolbox " + release.Version + " annulé."); }
             catch (Exception)
             {
                 bool noStage = stagedFile == null;
                 DiscardStage();
-                if (noStage) Manual("Impossible de préparer la mise à jour dans ce dossier. Vous pouvez télécharger la version officielle.");
+                if (noStage) Manual("Ce dossier ne permet pas l’installation de Toolbox " + release.Version + ". Vous pouvez télécharger la version officielle.");
                 else Available("Le téléchargement ou sa vérification a échoué. Vous pouvez réessayer.");
             }
             finally { EndOperation(stop); }
@@ -127,7 +219,7 @@ namespace AtelierPC
         {
             if (ToolIsBusy()) return;
             var stop = operation = new CancellationTokenSource();
-            SetStep(Step.Preparing, "Préparation du redémarrage…", null, null);
+            SetStep(Step.Preparing, "Installation de Toolbox " + release.Version, "Préparation du redémarrage…", null, null);
             try
             {
                 handoff = await Task.Run(() => UpdateInstaller.Prepare(target, stagedFile, release.Sha256));

@@ -19,7 +19,7 @@ Toolbox réunit 14 outils en français pour Windows 10 et 11. Double-cliquez sur
 
 ### Système
 
-- [Performances du PC](docs/outils/performances-pc.md) — Suivre le processeur, la mémoire et le disque pendant un ralentissement.
+- [Performances du PC](docs/outils/performances-pc.md) — Capturer un ralentissement, examiner les processus les plus actifs et suivre les ressources en direct.
 - [Intégrité de Windows](docs/outils/integrite-windows.md) — Vérifier ou réparer les fichiers système et le magasin de composants avec SFC ou DISM.
 
 ### Fichiers
@@ -34,7 +34,7 @@ Toolbox réunit 14 outils en français pour Windows 10 et 11. Double-cliquez sur
 
 ## Naviguer dans Toolbox
 
-Utilisez **Ctrl+K** pour chercher par nom, usage ou format, par exemple **débit**, **FLAC** ou **EXIF**. Après avoir ouvert une carte, cliquez sur **Retour** ou appuyez sur **Alt+←** pour retrouver votre recherche, le filtre de famille et votre position dans la liste. Pour revoir tous les outils, choisissez **Catalogue** dans le menu.
+Utilisez **Ctrl+K** pour chercher par nom, symptôme ou format, par exemple **PC lent**, **.mp3** ou **EXIF**. **Entrée** ouvre le premier résultat et **↓** place le focus sur sa carte. Le filtre **Favoris** réunit les outils que vous avez choisis dans **Paramètres**. Après avoir ouvert un outil, **Retour** ou **Alt+←** retrouve la recherche, le filtre et votre position dans la liste.
 
 Dans le menu latéral, dépliez une famille pour ouvrir directement un outil. En fenêtre étroite, cliquez sur **Menu** pour retrouver les mêmes destinations. Si vous partez d’un problème, ouvrez **Dépannage guidé** et choisissez le symptôme observé. Le rapport d’intervention et le guide sont également accessibles dans le menu.
 
@@ -43,6 +43,8 @@ Ouvrez **Paramètres** en bas du menu. Décochez **Menu latéral** pour masquer 
 ## Mettre Toolbox à jour
 
 À partir de la version 1.7.0, Toolbox consulte la dernière version stable sur GitHub au démarrage. Si une mise à jour est disponible, un bandeau affiche son numéro et la taille du fichier. Cliquez sur **Mettre à jour** pour le télécharger, ou sur **Plus tard** pour continuer. Hors connexion, vous pouvez utiliser les outils comme d’habitude.
+
+Dans **Paramètres → Mises à jour**, retrouvez la version installée et l’heure de la dernière vérification. Vous pouvez y vérifier la disponibilité d’une nouvelle version, réessayer après un échec de connexion ou lancer une mise à jour reportée.
 
 Une fois le fichier vérifié, cliquez sur **Redémarrer et installer**. Toolbox se ferme, remplace l’exécutable à son emplacement actuel et rouvre la nouvelle version. Vos préférences et votre historique sont conservés. Si le dossier est protégé, Toolbox propose de télécharger la version sur GitHub.
 

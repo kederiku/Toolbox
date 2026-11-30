@@ -15,11 +15,30 @@ namespace AtelierPC
             Window window;
             using (var stream = typeof(App).Assembly.GetManifestResourceStream("AtelierPC.Fenetre.xaml"))
                 window = (Window)XamlReader.Load(stream);
-            var notice = new UpdateNotice(window);
+            int manualChecks = 0;
+            var finishCheck = new ManualResetEventSlim(false);
+            bool waitForCancel = true;
+            var notice = new UpdateNotice(window, token => {
+                Interlocked.Increment(ref manualChecks);
+                if (!finishCheck.Wait(TimeSpan.FromSeconds(5), token)) throw new TimeoutException();
+                return null;
+            }, (release, path, token, report) => {
+                report(37);
+                if (waitForCancel && !token.WaitHandle.WaitOne(TimeSpan.FromSeconds(5))) throw new TimeoutException();
+                token.ThrowIfCancellationRequested();
+                report(100);
+            });
             var banner = (Border)window.FindName("UpdateBanner");
             var primary = (Button)window.FindName("UpdatePrimary");
             var later = (Button)window.FindName("UpdateSecondary");
             var message = (TextBlock)window.FindName("UpdateMessage");
+            var settings = (StackPanel)window.FindName("SettingsView");
+            var action = (Button)window.FindName("SettingsUpdatePrimary");
+            var status = (TextBlock)window.FindName("SettingsUpdateStatus");
+            var stamp = (TextBlock)window.FindName("SettingsUpdateTime");
+            Check(((TextBlock)window.FindName("SettingsInstalledVersion")).Text.Contains(typeof(App).Assembly.GetName().Version.ToString(3))
+                && status.Text == "Version à vérifier" && stamp.Visibility == Visibility.Collapsed,
+                "Les paramètres identifient la version exécutée avant toute vérification");
             Check(banner.Visibility == Visibility.Collapsed, "Le démarrage garde le catalogue accessible");
             var context = SynchronizationContext.Current;
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
@@ -42,9 +61,16 @@ namespace AtelierPC
                     Check(displayed.Result, "La fenêtre affichée confirme le démarrage à l’assistant");
                 }
                 AwaitUpdateNotice(notice.CheckAsync(delegate { throw new System.Net.WebException("hors ligne"); }, false));
-                Check(banner.Visibility == Visibility.Collapsed, "Une vérification hors ligne reste discrète");
-                AwaitUpdateNotice(notice.CheckAsync(delegate { return null; }, false));
-                Check(banner.Visibility == Visibility.Collapsed, "Une version à jour ne demande aucune action");
+                Check(banner.Visibility == Visibility.Collapsed && status.Text == "Vérification impossible" && (string)action.Content == "Réessayer"
+                    && stamp.Text.StartsWith("Dernière tentative"), "Hors ligne, les paramètres permettent de réessayer");
+                action.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Check(!action.IsEnabled && status.Text == "Vérification en cours…", "Une vérification en cours est visible");
+                action.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                finishCheck.Set();
+                WaitForUpdateState(() => action.IsEnabled);
+                Check(manualChecks == 1 && action.IsEnabled && status.Text == "Toolbox est à jour"
+                    && stamp.Text.StartsWith("Dernière vérification") && banner.Visibility == Visibility.Collapsed,
+                    "Un seul contrôle manuel aboutit à un état daté, sans bandeau");
                 string json = "{\"tag_name\":\"v1.8.0\",\"draft\":false,\"prerelease\":false,\"assets\":[{" +
                     "\"name\":\"Toolbox.exe\",\"state\":\"uploaded\",\"size\":167772160," +
                     "\"digest\":\"sha256:" + new string('a', 64) + "\"," +
@@ -55,9 +81,38 @@ namespace AtelierPC
                     && message.Text.Contains("1.8.0") && message.Text.Contains("160"),
                     "Une mise à jour attend le clic et annonce sa version et sa taille");
                 later.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Check(banner.Visibility == Visibility.Collapsed, "Plus tard referme la proposition");
+                settings.Visibility = Visibility.Visible;
+                Check(banner.Visibility == Visibility.Collapsed && status.Text == "Mise à jour disponible"
+                    && (string)action.Content == "Mettre à jour" && ((TextBlock)window.FindName("SettingsUpdateDetail")).Text.Contains("1.8.0"),
+                    "Après Plus tard, le téléchargement reste disponible dans les paramètres");
+                var cancel = (Button)window.FindName("SettingsUpdateSecondary");
+                var progress = (ProgressBar)window.FindName("SettingsUpdateProgress");
+                action.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                WaitForUpdateState(() => progress.Value == 37);
+                Check(progress.IsVisible && cancel.IsVisible && (string)cancel.Content == "Annuler" && !action.IsVisible,
+                    "Le téléchargement lancé depuis les paramètres affiche son avancement et son annulation");
+                cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                WaitForUpdateState(() => action.IsVisible);
+                Check(message.Text.Contains("annulé") && !progress.IsVisible && (string)action.Content == "Mettre à jour",
+                    "L’annulation du téléchargement permet un nouvel essai");
+                waitForCancel = false;
+                action.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                WaitForUpdateState(() => (string)action.Content == "Redémarrer et installer");
+                bool activeTool = true;
+                UpdateNotice.WaitForTool(window, () => activeTool);
+                action.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Check(message.Text.Contains("outil est en cours") && (string)action.Content == "Redémarrer et installer",
+                    "L’installation demandée depuis les paramètres attend la fin du travail en cours");
+                activeTool = false;
+                cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Check(status.Text == "Mise à jour disponible" && (string)action.Content == "Mettre à jour",
+                    "Annuler une mise à jour prête restaure le téléchargement");
                 AwaitUpdateNotice(notice.CheckAsync(delegate { return available; }, true));
-                Check((string)primary.Content == "Ouvrir la version sur GitHub", "En mode administrateur, le lien officiel est proposé");
+                Check((string)action.Content == "Ouvrir la version sur GitHub" && status.Text == "Installation manuelle"
+                    && banner.Visibility == Visibility.Collapsed, "Le lien officiel est proposé une seule fois dans les paramètres");
+                settings.Visibility = Visibility.Collapsed;
+                Check(banner.Visibility == Visibility.Visible && (string)primary.Content == "Ouvrir la version sur GitHub",
+                    "En quittant les paramètres, le bandeau retrouve la même action");
                 bool busy = true, veto = true;
                 int closing = 0;
                 window.Closing += delegate(object sender, System.ComponentModel.CancelEventArgs args) { closing++; args.Cancel = veto; };
@@ -67,16 +122,21 @@ namespace AtelierPC
                 Check(!notice.TryCloseForUpdate() && closing == 1, "Un refus de fermeture reporte le redémarrage");
                 veto = false;
             }
-            finally { window.Close(); SynchronizationContext.SetSynchronizationContext(context); }
+            finally { finishCheck.Set(); window.Close(); finishCheck.Dispose(); SynchronizationContext.SetSynchronizationContext(context); }
         }
 
         static void AwaitUpdateNotice(Task task)
         {
-            var deadline = DateTime.UtcNow.AddSeconds(5);
-            while (!task.IsCompleted && DateTime.UtcNow < deadline)
-                Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.Background, new Action(delegate { Thread.Sleep(2); }));
-            Check(task.IsCompleted, "La vérification de mise à jour rend la main");
+            WaitForUpdateState(() => task.IsCompleted);
             task.GetAwaiter().GetResult();
+        }
+
+        static void WaitForUpdateState(Func<bool> reached)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            while (!reached() && DateTime.UtcNow < deadline)
+                Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.Background, new Action(delegate { Thread.Sleep(2); }));
+            Check(reached(), "Le parcours de mise à jour atteint l’état attendu");
         }
     }
 }

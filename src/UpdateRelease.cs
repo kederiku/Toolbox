@@ -71,13 +71,13 @@ namespace AtelierPC
             var root = document.DocumentElement;
             if (root == null || root.GetAttribute("type") != "object") throw InvalidRelease();
             if (Field(root, "draft", "boolean").InnerText == "true" ||
-                Field(root, "prerelease", "boolean").InnerText == "true") return null;
+                Field(root, "prerelease", "boolean").InnerText == "true") throw InvalidRelease();
             string tag = Field(root, "tag_name", "string").InnerText;
             Version version;
             if (tag.Length > 18 || !tag.StartsWith("v", StringComparison.Ordinal) ||
                 !Version.TryParse(tag.Substring(1), out version) || version.Build < 0 || version.Revision >= 0 ||
                 version.Major >= 65535 || version.Minor >= 65535 || version.Build >= 65535 ||
-                "v" + version.ToString() != tag) return null;
+                "v" + version.ToString() != tag) throw InvalidRelease();
             var installed = new Version(current.Major, current.Minor, Math.Max(0, current.Build));
             if (version <= installed) return null;
 
@@ -166,7 +166,6 @@ namespace AtelierPC
                     {
                         token.ThrowIfCancellationRequested();
                         if (deadline.IsCancellationRequested) throw new TimeoutException("GitHub n’a pas répondu dans le délai prévu.", ex);
-                        if (!asset && failedResponse != null && failedResponse.StatusCode == HttpStatusCode.NotFound) return;
                         throw;
                     }
                 }

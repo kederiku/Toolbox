@@ -2,16 +2,21 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 
 namespace AtelierPC
 {
     internal sealed partial class Shell
     {
         readonly List<CatalogEntry> catalogEntries = new List<CatalogEntry>();
+        static readonly CompareInfo catalogCompare = CultureInfo.GetCultureInfo("fr-FR").CompareInfo;
+        const CompareOptions CatalogComparison = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+        const string FavoriteFilter = "Favoris";
         string SelectedCatalogFamily { get; set; }
 
         static string CatalogFamily(NavigationPage tool)
@@ -48,6 +53,15 @@ namespace AtelierPC
                 AutomationProperties.SetName(Button, tool.Title);
                 AutomationProperties.SetHelpText(Button, tool.Description);
             }
+
+            internal int TitleRank(string query, string[] words)
+            {
+                if (words.Length == 0) return 0;
+                if (catalogCompare.Compare(Title, query, CatalogComparison) == 0) return 0;
+                if (catalogCompare.IsPrefix(Title, query, CatalogComparison)) return 1;
+                if (words.All(word => ContainsWord(Title, word))) return 2;
+                return 3;
+            }
         }
 
         static string CatalogSummary(NavigationPage tool)
@@ -59,12 +73,13 @@ namespace AtelierPC
                 case "SpeedNav": return "Mesurez la latence et la vitesse de votre connexion.";
                 case "NetworkRepairNav": return "Trouvez la cause d’une panne de connexion.";
                 case "NetworkDevicesNav": return "Repérez les appareils et leur adresse IP locale.";
-                case "PerformanceNav": return "Suivez le processeur, la mémoire et le disque en direct.";
+                case "PerformanceNav": return "Capturez une lenteur et identifiez les ressources et les processus les plus sollicités.";
                 case "IntegrityNav": return "Vérifiez les fichiers système et l’image de Windows.";
                 case "ImageNav": return "Changez le format d’une image ou d’un lot de photos.";
                 case "VideoNav": return "Choisissez le format, le codec et la qualité vidéo.";
                 case "YoutubeNav": return "Enregistrez une vidéo en MP4 ou uniquement le son en MP3.";
                 case "AudioNav": return "Convertissez vos pistes audio en MP3, FLAC ou WAV.";
+                case "WatermarkNav": return "Marquez une photo, un PDF ou un document Word.";
                 case "MetadataNav": return "Supprimez les données GPS, EXIF et d’auteur.";
                 case "DuplicateNav": return "Comparez les copies et choisissez les fichiers à garder.";
                 default: return tool.Description;
@@ -75,7 +90,7 @@ namespace AtelierPC
         {
             switch (tool.NavName)
             {
-                case "PerformanceNav": return "Mon PC est lent diagnostic de lenteur CPU RAM";
+                case "PerformanceNav": return "Mon PC est lent diagnostic de lenteur CPU processeur RAM mémoire disque saturé processus capture suivi en direct";
                 case "SpeedNav": return "Ma connexion est lente";
                 case "NetworkRepairNav": return "Internet ne fonctionne plus";
                 case "DiagNav": return "Un appareil ne fonctionne plus";
@@ -97,51 +112,115 @@ namespace AtelierPC
             foreach (var tool in tools)
             {
                 var entry = new CatalogEntry(tool, style);
-                entry.Button.Click += async delegate {
-                    await OpenPageAsync(entry.Tool);
-                    if (currentPage == entry.Tool && entry.Tool.PrimaryAction != null) entry.Tool.PrimaryAction.Focus();
-                };
+                entry.Button.Click += async delegate { await OpenCatalogEntryAsync(entry); };
                 catalogEntries.Add(entry);
             }
             SelectedCatalogFamily = "";
-            foreach (RadioButton option in Get<WrapPanel>("CatalogFilters").Children)
+            foreach (RadioButton option in Get<UniformGrid>("CatalogFilters").Children)
                 option.Checked += delegate {
                     SelectedCatalogFamily = (string)option.Tag;
                     FilterCatalog();
                 };
             var search = Get<TextBox>("CatalogSearch");
+            var grid = Get<UniformGrid>("CatalogGrid");
+            var openFirst = Get<Button>("CatalogOpenFirst");
+            openFirst.Click += async delegate {
+                if (grid.Children.Count > 0) await OpenCatalogEntryAsync((CatalogEntry)((Button)grid.Children[0]).DataContext);
+            };
+            search.PreviewKeyDown += async delegate(object sender, KeyEventArgs e) {
+                if (Keyboard.Modifiers != ModifierKeys.None || grid.Children.Count == 0) return;
+                var first = (Button)grid.Children[0];
+                if (e.Key == Key.Down)
+                {
+                    e.Handled = true;
+                    first.Focus();
+                }
+                else if (e.Key == Key.Enter && openFirst.Visibility == Visibility.Visible)
+                {
+                    e.Handled = true;
+                    await OpenCatalogEntryAsync((CatalogEntry)first.DataContext);
+                }
+            };
             search.TextChanged += delegate { FilterCatalog(); };
             Get<Button>("CatalogClear").Click += delegate { search.Clear(); search.Focus(); };
+            Get<Button>("CatalogBroaden").Click += delegate { SetCatalogFamily(""); FocusCatalogSearch(); };
             Get<Button>("CatalogReset").Click += delegate { ResetCatalog(); FocusCatalogSearch(); };
             Get<Border>("CatalogSearchFrame").MouseLeftButtonDown += delegate { search.Focus(); };
             view.SizeChanged += delegate { SizeCatalog(view.ActualWidth); };
             FilterCatalog();
         }
 
+        async Task OpenCatalogEntryAsync(CatalogEntry entry)
+        {
+            await OpenPageAsync(entry.Tool);
+            if (currentPage == entry.Tool && entry.Tool.PrimaryAction != null) entry.Tool.PrimaryAction.Focus();
+        }
+
+        static bool ContainsWord(string text, string word)
+        {
+            return catalogCompare.IndexOf(text, word, CatalogComparison) >= 0;
+        }
+
+        static string SearchWord(string word)
+        {
+            if (word.Length > 2 && word.StartsWith("*.", StringComparison.Ordinal)) return word.Substring(2);
+            if (word.Length > 1 && word[0] == '.') return word.Substring(1);
+            return word;
+        }
+
         void FilterCatalog()
         {
             var search = Get<TextBox>("CatalogSearch");
-            var words = search.Text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
-            var compare = CultureInfo.GetCultureInfo("fr-FR").CompareInfo;
+            var words = search.Text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)
+                .Select(SearchWord).ToArray();
+            string query = string.Join(" ", words);
+            bool searching = words.Length > 0;
+            var matches = catalogEntries.Where(entry => words.All(word => ContainsWord(entry.Keywords, word))).ToList();
+            bool favorites = SelectedCatalogFamily == FavoriteFilter;
+            var visible = matches.Where(entry => favorites ? entry.Tool.IsFavorite :
+                SelectedCatalogFamily.Length == 0 || entry.Family == SelectedCatalogFamily);
             var grid = Get<UniformGrid>("CatalogGrid");
             grid.Children.Clear();
-            foreach (var entry in catalogEntries.OrderByDescending(item => item.Tool.IsFavorite))
+            foreach (var entry in visible.OrderBy(item => item.TitleRank(query, words)).ThenByDescending(item => item.Tool.IsFavorite))
             {
                 AutomationProperties.SetItemStatus(entry.Button, entry.Tool.IsFavorite ? "Favori" : "");
-                if ((SelectedCatalogFamily.Length == 0 || entry.Family == SelectedCatalogFamily) &&
-                    words.All(word => compare.IndexOf(entry.Keywords, word,
-                        CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0))
-                    grid.Children.Add(entry.Button);
+                entry.Button.Tag = searching && grid.Children.Count == 0 ? "Premier résultat" : null;
+                grid.Children.Add(entry.Button);
             }
             int count = grid.Children.Count;
-            Get<TextBlock>("CatalogCount").Text = count + (count > 1 ? " outils" : " outil");
+            Get<TextBlock>("CatalogHeading").Text = searching ? "Résultats" : favorites ? "Mes favoris" :
+                SelectedCatalogFamily.Length == 0 ? "Tous les outils" : SelectedCatalogFamily;
+            var counter = Get<TextBlock>("CatalogCount");
+            counter.Text = count.ToString(CultureInfo.CurrentCulture);
+            AutomationProperties.SetName(counter, count + (count > 1 ? " outils" : " outil"));
+            var openFirst = Get<Button>("CatalogOpenFirst");
+            openFirst.Visibility = searching && count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (openFirst.Visibility == Visibility.Visible)
+            {
+                string action = "Ouvrir « " + AutomationProperties.GetName((Button)grid.Children[0]) + " »";
+                AutomationProperties.SetName(openFirst, action);
+                openFirst.ToolTip = action + " (Entrée)";
+            }
             Get<TextBlock>("CatalogEmpty").Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (count == 0)
+                ShowCatalogEmptyState(favorites && !searching, searching && matches.Count > 0);
             Get<Button>("CatalogClear").Visibility = search.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        void ShowCatalogEmptyState(bool chooseFavorites, bool broaden)
+        {
+            Get<TextBlock>("CatalogEmpty").Text = chooseFavorites ? "Aucun favori pour le moment" : "Aucun outil trouvé";
+            Get<TextBlock>("CatalogEmptyIcon").Text = chooseFavorites ? "\uE734" : "\uE721";
+            Get<TextBlock>("CatalogEmptyDetail").Text = chooseFavorites ? "Dans Paramètres, cochez les outils que vous souhaitez retrouver ici."
+                : broaden ? "Des outils correspondent à votre recherche en dehors du filtre sélectionné."
+                : "Essayez un autre nom, un symptôme comme « PC lent » ou un format comme « MP3 ».";
+            Get<Button>("CatalogBroaden").Visibility = broaden ? Visibility.Visible : Visibility.Collapsed;
+            Get<Button>("CatalogChooseFavorites").Visibility = chooseFavorites ? Visibility.Visible : Visibility.Collapsed;
         }
 
         void SetCatalogFamily(string family)
         {
-            var options = Get<WrapPanel>("CatalogFilters").Children.OfType<RadioButton>();
+            var options = Get<UniformGrid>("CatalogFilters").Children.OfType<RadioButton>();
             var selected = options.FirstOrDefault(option => (string)option.Tag == family) ?? Get<RadioButton>("CatalogAll");
             selected.IsChecked = true;
         }
@@ -169,17 +248,20 @@ namespace AtelierPC
         void SizeCatalog(double width)
         {
             if (width <= 0) return;
-            Get<UniformGrid>("CatalogGrid").Columns = width >= 755 ? 3 : width >= 482 ? 2 : 1;
-            Get<WrapPanel>("CatalogFilters").Tag = width < 482 ? "Compact" : null;
-            var art = Get<Viewbox>("CatalogArt");
-            art.Visibility = width < 610 ? Visibility.Collapsed : Visibility.Visible;
-            art.Width = width < 755 ? 162 : 234;
-            Get<Grid>("CatalogHeroContent").Margin = width < 482 ? new Thickness(17, 17, 17, 19) : new Thickness(26, 20, 25, 23);
-            Get<TextBlock>("CatalogTitle").FontSize = width < 482 ? 28 : 35;
-            var count = Get<TextBlock>("CatalogCount");
-            Grid.SetRow(count, width < 570 ? 1 : 0);
-            Grid.SetColumn(count, width < 570 ? 0 : 1);
-            count.HorizontalAlignment = width < 570 ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            bool compact = width < 510;
+            bool stacked = width < 700;
+            Get<UniformGrid>("CatalogGrid").Columns = width >= 1010 ? 3 : width >= 585 ? 2 : 1;
+            Get<Border>("CatalogHeader").Padding = compact ? new Thickness(14) : new Thickness(24, 18, 24, 22);
+            Get<TextBlock>("CatalogTitle").FontSize = compact ? 26 : 33;
+            Get<TextBlock>("CatalogGuidedLabel").Text = compact ? "Dépannage" : "Dépannage guidé";
+            Get<Border>("CatalogEnterKey").Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            Get<UniformGrid>("CatalogFilters").Columns = compact ? 3 : 6;
+            Get<StackPanel>("CatalogEmptyActions").Orientation = compact ? Orientation.Vertical : Orientation.Horizontal;
+            var frame = Get<Border>("CatalogFilterFrame");
+            Grid.SetRow(frame, stacked ? 1 : 0);
+            Grid.SetColumn(frame, stacked ? 0 : 1);
+            Grid.SetColumnSpan(frame, stacked ? 2 : 1);
+            frame.Margin = stacked ? new Thickness(0, 8, 0, 0) : new Thickness(10, 0, 0, 0);
         }
     }
 }
