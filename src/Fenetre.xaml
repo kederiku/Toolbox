@@ -975,44 +975,116 @@
             </Border>
           </StackPanel>
           <StackPanel x:Name="OutboundView" Visibility="Collapsed">
+            <StackPanel.Resources>
+              <Style x:Key="OutboundCellText" TargetType="TextBlock">
+                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+              </Style>
+              <Style x:Key="OutboundSecondary" TargetType="TextBlock" BasedOn="{StaticResource OutboundCellText}">
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+              </Style>
+              <Style x:Key="OutboundFinding" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding HasAlert}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </StackPanel.Resources>
             <Border Style="{StaticResource ToolSection}">
               <StackPanel>
                 <WrapPanel>
-                  <Button x:Name="OutboundStart" Content="Démarrer la surveillance" Style="{StaticResource PrimaryAction}" Margin="0,0,8,4"/>
-                  <Button x:Name="OutboundStop" Content="Arrêter" Style="{StaticResource Action}" IsEnabled="False" Margin="0,0,0,4"/>
+                  <Button x:Name="OutboundStart" Content="Démarrer la surveillance" Style="{StaticResource PrimaryAction}" Margin="0,0,12,4"/>
+                  <Button x:Name="OutboundStop" Content="Arrêter la surveillance" Style="{StaticResource PrimaryAction}" Visibility="Collapsed" IsEnabled="False" Margin="0,0,12,4"/>
+                  <TextBlock x:Name="OutboundStatus" Text="Surveillance arrêtée." Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,4"/>
                 </WrapPanel>
                 <TextBlock Text="La surveillance s’arrête quand vous quittez cette page. Windows peut demander les droits administrateur."
-                           Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                <TextBlock x:Name="OutboundStatus" Text="Surveillance arrêtée." TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                           Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,5,0,0"/>
               </StackPanel>
             </Border>
-            <Label Content="_Session" Target="{Binding ElementName=OutboundSessions}" Padding="0,12,0,4" FontWeight="SemiBold"/>
-            <ComboBox x:Name="OutboundSessions" AutomationProperties.Name="Session à consulter" Padding="6,4"/>
-            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
-              <StackPanel>
-                <Label Content="_Filtrer par programme, domaine ou adresse IP" Target="{Binding ElementName=OutboundFilter}" Padding="0,0,0,4"/>
-                <TextBox x:Name="OutboundFilter" Padding="6,4" AutomationProperties.Name="Filtrer les connexions"/>
-                <CheckBox x:Name="OutboundAlerts" Content="Alertes uniquement" Margin="0,8,0,8"/>
-                <DataGrid x:Name="OutboundTable" AutomationProperties.Name="Destinations observées" IsReadOnly="True"
-                          AutoGenerateColumns="False" CanUserAddRows="False" CanUserSortColumns="False" SelectionMode="Single"
-                          MinHeight="64" MaxHeight="390" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                          HorizontalGridLinesBrush="{StaticResource LineBrush}" AlternatingRowBackground="{StaticResource CanvasBrush}">
-                  <DataGrid.Columns>
-                    <DataGridTextColumn Header="Programme" Binding="{Binding Program}" Width="1.2*" MinWidth="100"/>
-                    <DataGridTextColumn Header="Destination" Binding="{Binding Destination}" Width="1.5*" MinWidth="120"/>
-                    <DataGridTextColumn Header="Adresse IP" Binding="{Binding Ip}" Width="*" MinWidth="95"/>
-                    <DataGridTextColumn Header="Envoyé" Binding="{Binding Sent}" Width="Auto" MinWidth="65"/>
-                    <DataGridTextColumn Header="Dernier contact" Binding="{Binding Last}" Width="Auto"/>
-                    <DataGridTextColumn Header="Signalement" Binding="{Binding Signal}" Width="1.2*" MinWidth="115"/>
-                  </DataGrid.Columns>
-                </DataGrid>
-                <TextBlock x:Name="OutboundCount" Margin="0,7,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
-                <TextBlock x:Name="OutboundDetail" Margin="0,8,0,0" TextWrapping="Wrap"/>
+            <Grid x:Name="OutboundFilters" Margin="0,14,0,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <StackPanel x:Name="OutboundSessionField">
+                <Label Content="_Session" Target="{Binding ElementName=OutboundSessions}" Padding="0,0,0,5" FontWeight="SemiBold"/>
+                <ComboBox x:Name="OutboundSessions" AutomationProperties.Name="Session à consulter" Padding="6,4" MinHeight="38"/>
               </StackPanel>
-            </Border>
-            <TextBlock x:Name="OutboundSources" Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+              <StackPanel x:Name="OutboundSearchField" Grid.Column="1" Margin="16,0,0,0">
+                <Label Content="_Programme, domaine ou IP" Target="{Binding ElementName=OutboundFilter}" Padding="0,0,0,5" FontWeight="SemiBold"/>
+                <TextBox x:Name="OutboundFilter" Padding="6,4" MinHeight="38" VerticalContentAlignment="Center" AutomationProperties.Name="Filtrer par programme, domaine ou adresse IP"/>
+              </StackPanel>
+            </Grid>
+            <WrapPanel Margin="0,18,0,8">
+              <TextBlock x:Name="OutboundCount" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,2"/>
+              <CheckBox x:Name="OutboundAlerts" Content="Alertes uniquement" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="3,0,0,0" Margin="0,0,0,2"/>
+            </WrapPanel>
+            <TextBlock x:Name="OutboundEmpty" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
+            <DataGrid x:Name="OutboundTable" AutomationProperties.Name="Destinations observées" IsReadOnly="True"
+                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
+                      SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" GridLinesVisibility="Horizontal" MaxHeight="390"
+                      HorizontalGridLinesBrush="{StaticResource LineBrush}" BorderBrush="{StaticResource LineBrush}" Background="{StaticResource SurfaceBrush}"
+                      ColumnHeaderHeight="32" MinRowHeight="40" AlternatingRowBackground="{StaticResource CanvasBrush}">
+              <DataGrid.CellStyle><Style TargetType="DataGridCell">
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                <Style.Triggers><Trigger Property="IsSelected" Value="True">
+                  <Setter Property="Background" Value="{StaticResource AccentSoftBrush}"/>
+                  <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                  <Setter Property="BorderBrush" Value="{StaticResource AccentSoftBrush}"/>
+                </Trigger></Style.Triggers>
+              </Style></DataGrid.CellStyle>
+              <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Programme" Width="1.05*" MinWidth="72">
+                  <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                    <StackPanel Margin="8,5" VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource OutboundCellText}" Text="{Binding Program}" FontWeight="SemiBold"/>
+                      <TextBlock Style="{StaticResource OutboundSecondary}" Text="{Binding Last}" ToolTip="Heure du dernier contact"/>
+                    </StackPanel>
+                  </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Destination" Width="1.55*" MinWidth="85">
+                  <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                    <StackPanel Margin="8,5" VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource OutboundCellText}" Text="{Binding Destination}"/>
+                      <TextBlock Style="{StaticResource OutboundSecondary}" Text="{Binding AddressLabel}"/>
+                      <TextBlock Text="{Binding ShortSignal}">
+                        <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource OutboundFinding}">
+                          <Setter Property="Visibility" Value="Collapsed"/>
+                          <Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="Compact">
+                            <Setter Property="Visibility" Value="Visible"/>
+                          </DataTrigger></Style.Triggers>
+                        </Style></TextBlock.Style>
+                      </TextBlock>
+                    </StackPanel>
+                  </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Envoyé" Width="Auto" MinWidth="60">
+                  <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                    <TextBlock Text="{Binding Sent}" Margin="6,5" VerticalAlignment="Center" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular"/>
+                  </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn x:Name="OutboundSignalColumn" Header="Signalement" Width="1.15*">
+                  <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                    <TextBlock Text="{Binding ShortSignal}" Style="{StaticResource OutboundFinding}" Margin="8,5" VerticalAlignment="Center"/>
+                  </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+              </DataGrid.Columns>
+            </DataGrid>
+            <StackPanel x:Name="OutboundSelection" Visibility="Collapsed" Margin="0,14,0,0">
+              <TextBlock x:Name="OutboundSelectedName" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
+              <Border x:Name="OutboundReasonBox" Margin="0,6,0,0" CornerRadius="4">
+                <TextBlock x:Name="OutboundDetail" TextWrapping="Wrap"/>
+              </Border>
+              <TextBlock x:Name="OutboundFacts" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,7,0,0"/>
+            </StackPanel>
+            <TextBlock x:Name="OutboundSources" Margin="0,14,0,0" FontSize="13" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
             <Button x:Name="OutboundClear" Content="Effacer l’historique local…" HorizontalAlignment="Left"
-                    Style="{StaticResource Action}" Margin="0,12,0,0"/>
+                    Style="{StaticResource Action}" Margin="0,10,0,0"/>
           </StackPanel>
           <StackPanel x:Name="NetworkDevicesView" Visibility="Collapsed">
             <Border Style="{StaticResource ToolSection}">

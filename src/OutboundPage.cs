@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace AtelierPC
@@ -28,21 +29,23 @@ namespace AtelierPC
             readonly DateTime first;
             public string Program { get; private set; }
             public string Destination { get; private set; }
-            public string Ip { get; private set; }
+            public string AddressLabel { get; private set; }
             public string Sent { get; private set; }
             public string Last { get; private set; }
-            public string Signal { get; private set; }
+            public string ShortSignal { get; private set; }
+            public bool HasAlert { get { return Alert; } }
 
             internal Line(OutboundRow row)
             {
                 Source = row;
                 Program = row.Program ?? "Programme inconnu";
                 Destination = row.Destination;
-                Ip = row.Ip;
+                AddressLabel = row.Domain == null ? "Domaine indéterminé" : row.Ip;
                 Sent = row.Sent;
                 Last = row.Last;
                 LastUtc = row.LastUtc;
-                Signal = row.Signal;
+                ShortSignal = row.Threat != null && row.Unusual != null ? "Deux alertes" :
+                    row.Learning && row.Threat == null && row.Unusual == null ? "Apprentissage" : row.Signal;
                 Revision = row.Revision;
                 Alert = row.Unusual != null || row.Threat != null;
                 path = row.Path;
@@ -60,7 +63,7 @@ namespace AtelierPC
                 Search = string.Join(" ", Program, row.Path, Destination, addresses);
             }
 
-            internal string Details()
+            internal string Facts()
             {
                 var facts = new List<string> {
                     path ?? Program,
@@ -70,10 +73,23 @@ namespace AtelierPC
                     "Du " + first.ToLocalTime().ToString("dd/MM HH:mm:ss") + " au " + LastUtc.ToLocalTime().ToString("dd/MM HH:mm:ss") +
                         " · " + bytes.ToString("N0", SpeedResult.French) + " octets envoyés"
                 };
-                facts.Add(threat ?? (checkedSource ? "Aucun signalement dans les listes consultées." : "Vérification indisponible pour cette destination."));
-                if (unusual != null) facts.Add(unusual);
-                else if (learning) facts.Add("Apprentissage en cours pour ce programme.");
+                if (Alert && threat == null) facts.Add(ReputationSummary());
                 return string.Join(Environment.NewLine, facts);
+            }
+
+            string ReputationSummary()
+            {
+                return checkedSource ? "Aucun signalement dans les listes consultées." : "Vérification indisponible pour cette destination.";
+            }
+
+            internal string Reasons()
+            {
+                var messages = new List<string>();
+                if (threat != null) messages.Add(threat);
+                if (unusual != null) messages.Add(unusual);
+                if (!Alert) messages.Add(ReputationSummary());
+                if (!Alert && learning) messages.Add("Apprentissage en cours pour ce programme.");
+                return string.Join(Environment.NewLine, messages);
             }
         }
 
@@ -84,7 +100,7 @@ namespace AtelierPC
         readonly DispatcherTimer timer;
         readonly ComboBox sessions;
         readonly DataGrid table;
-        readonly TextBlock status, sources, detail, count;
+        readonly TextBlock status, sources, detail, count, empty;
         readonly Button start, stop, clear;
         readonly TextBox filter;
         readonly CheckBox alerts;
@@ -96,7 +112,7 @@ namespace AtelierPC
         CancellationTokenSource cancellation;
         Task work;
         int generation, revision = -1;
-        bool open, closePending;
+        bool open, closePending, restoreStartFocus;
         internal bool IsBusy { get { return work != null; } }
 
         internal OutboundPage(Window window, OutboundHistory history,
@@ -113,6 +129,7 @@ namespace AtelierPC
             sources = Find<TextBlock>("OutboundSources");
             detail = Find<TextBlock>("OutboundDetail");
             count = Find<TextBlock>("OutboundCount");
+            empty = Find<TextBlock>("OutboundEmpty");
             table = Find<DataGrid>("OutboundTable");
             sessions = Find<ComboBox>("OutboundSessions");
             filter = Find<TextBox>("OutboundFilter");
@@ -126,9 +143,9 @@ namespace AtelierPC
             filter.TextChanged += delegate { Render(true); };
             alerts.Checked += delegate { Render(true); };
             alerts.Unchecked += delegate { Render(true); };
-            table.SelectionChanged += delegate {
-                var selected = table.SelectedItem as Line;
-                detail.Text = selected == null ? "" : selected.Details();
+            table.SelectionChanged += delegate { ShowSelection(table.SelectedItem as Line); };
+            Find<StackPanel>("OutboundView").SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
+                if (e.WidthChanged && e.NewSize.Width > 0) SizeResults(e.NewSize.Width);
             };
             window.Closing += delegate(object sender, System.ComponentModel.CancelEventArgs e) {
                 if (e.Cancel || work == null) return;
@@ -139,12 +156,46 @@ namespace AtelierPC
 
         T Find<T>(string name) where T : class { return (T)window.FindName(name); }
 
+        void SizeResults(double width)
+        {
+            bool compact = width < 555;
+            table.Tag = compact ? "Compact" : null;
+            Find<DataGridColumn>("OutboundSignalColumn").Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            // WPF can retain the widths of hidden star columns until the grid is measured again.
+            // Give the three compact columns a predictable share, leaving room for the vertical scrollbar.
+            double fields = Math.Max(0, width - SystemParameters.VerticalScrollBarWidth - 80);
+            table.Columns[0].Width = compact ? new DataGridLength(Math.Floor(fields * .42)) : new DataGridLength(1.05, DataGridLengthUnitType.Star);
+            table.Columns[1].Width = compact ? new DataGridLength(Math.Floor(fields * .58)) : new DataGridLength(1.55, DataGridLengthUnitType.Star);
+            table.Columns[2].Width = compact ? new DataGridLength(76) : DataGridLength.Auto;
+            bool stack = width < 460;
+            var searchField = Find<StackPanel>("OutboundSearchField");
+            Grid.SetColumnSpan(Find<StackPanel>("OutboundSessionField"), stack ? 2 : 1);
+            Grid.SetRow(searchField, stack ? 1 : 0);
+            Grid.SetColumn(searchField, stack ? 0 : 1);
+            Grid.SetColumnSpan(searchField, stack ? 2 : 1);
+            searchField.Margin = stack ? new Thickness(0, 8, 0, 0) : new Thickness(16, 0, 0, 0);
+        }
+
+        void ShowSelection(Line line)
+        {
+            Find<StackPanel>("OutboundSelection").Visibility = line == null ? Visibility.Collapsed : Visibility.Visible;
+            if (line == null) { detail.Text = ""; return; }
+            Find<TextBlock>("OutboundSelectedName").Text = line.Program + " vers " + line.Destination;
+            var box = Find<Border>("OutboundReasonBox");
+            box.Background = line.Alert ? (Brush)window.FindResource("WarningSoftBrush") : Brushes.Transparent;
+            box.Padding = line.Alert ? new Thickness(10, 7, 10, 7) : new Thickness(0);
+            detail.Foreground = (Brush)window.FindResource(line.Alert ? "WarningBrush" : "TextBrush");
+            detail.Text = line.Reasons();
+            Find<TextBlock>("OutboundFacts").Text = line.Facts();
+        }
+
         internal async Task Open()
         {
             open = true;
             int current = ++generation;
             if (work != null) { timer.Start(); Render(true); return; }
             start.IsEnabled = clear.IsEnabled = false;
+            status.Text = "Lecture de l’historique…";
             try
             {
                 var loaded = await Task.Run(() => history.Load(DateTime.UtcNow));
@@ -172,6 +223,7 @@ namespace AtelierPC
         void Stop()
         {
             if (cancellation == null) return;
+            restoreStartFocus |= stop.IsKeyboardFocusWithin;
             stop.IsEnabled = false;
             status.Text = "Arrêt de la surveillance…";
             cancellation.Cancel();
@@ -182,8 +234,13 @@ namespace AtelierPC
             if (!open || work != null || !start.IsEnabled) return;
             generation++;
             revision = -1;
+            bool focusStop = start.IsKeyboardFocusWithin;
             start.IsEnabled = clear.IsEnabled = sessions.IsEnabled = false;
             stop.IsEnabled = true;
+            start.Visibility = Visibility.Collapsed;
+            stop.Visibility = Visibility.Visible;
+            clear.Visibility = Visibility.Collapsed;
+            if (focusStop) stop.Focus();
             cancellation = new CancellationTokenSource();
             var token = cancellation.Token;
             monitor = new OutboundMonitor(history, reputation(), capture);
@@ -230,6 +287,11 @@ namespace AtelierPC
             clear.IsEnabled = previous.Count != 0 || !string.IsNullOrEmpty(history.ReadWarning);
             start.IsEnabled = true;
             stop.IsEnabled = false;
+            start.Visibility = Visibility.Visible;
+            stop.Visibility = Visibility.Collapsed;
+            clear.Visibility = clear.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
+            if (restoreStartFocus && open && window.IsActive) start.Focus();
+            restoreStartFocus = false;
             Render(true);
         }
 
@@ -267,17 +329,27 @@ namespace AtelierPC
             }
             else read(selected);
             var old = table.SelectedItem as Line;
+            int total = lines == null ? 0 : lines.Length;
             if (lines == null) { lines = new Line[0]; display.Clear(); displayedSession = null; }
             else lines = lines.Where(l => (!alertsOnly || l.Alert) &&
                 (query.Length == 0 || l.Search.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0))
                 .OrderByDescending(l => l.Alert).ThenByDescending(l => l.LastUtc).ToArray();
             table.ItemsSource = lines;
             if (old != null) table.SelectedItem = lines.FirstOrDefault(l => l.Source == old.Source);
-            detail.Text = table.SelectedItem == null ? "" : ((Line)table.SelectedItem).Details();
-            count.Text = lines.Length == 0 ? (query.Length != 0 || alertsOnly ? "Aucune destination pour ce filtre." :
-                active ? "Aucune destination observée." : "Aucune session à afficher.") :
-                lines.Length + " destination(s) affichée(s). Sélectionnez une ligne pour voir le détail.";
+            bool hasSession = monitor != null || selected != null;
+            Find<Grid>("OutboundFilters").Visibility = hasSession ? Visibility.Visible : Visibility.Collapsed;
+            alerts.Visibility = hasSession ? Visibility.Visible : Visibility.Collapsed;
+            table.Visibility = lines.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            count.Text = !hasSession ? "Aucune session enregistrée" : total == 0 ? "Destinations" :
+                OutboundSession.DestinationCount(lines.Length) + (lines.Length < total ? " sur " + total : "");
+            empty.Visibility = lines.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (lines.Length == 0)
+                empty.Text = !hasSession ? "Démarrez une surveillance, puis ouvrez le programme à examiner." :
+                    query.Length > 0 ? "Aucune destination ne correspond à la recherche." :
+                    alertsOnly ? "Aucune alerte dans cette session." :
+                    monitor != null ? "En attente du premier contact détecté…" : "Aucun contact détecté pendant cette session.";
             sources.Text = (partial ? "Mesure partielle. " : "") + (listStatus ?? "");
+            sources.Visibility = sources.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
         async Task Clear()

@@ -48,7 +48,9 @@ namespace AtelierPC
         {
             if (bytes < 1000) return bytes.ToString() + " o";
             if (bytes < 1000000) return (bytes / 1000d).ToString("0.#", SpeedResult.French) + " ko";
-            return (bytes / 1000000d).ToString("0.##", SpeedResult.French) + " Mo";
+            if (bytes < 1000000000) return (bytes / 1000000d).ToString("0.##", SpeedResult.French) + " Mo";
+            if (bytes < 1000000000000) return (bytes / 1000000000d).ToString("0.##", SpeedResult.French) + " Go";
+            return (bytes / 1000000000000d).ToString("0.##", SpeedResult.French) + " To";
         }
     }
 
@@ -70,8 +72,10 @@ namespace AtelierPC
         [DataMember] internal List<OutboundSample> Samples = new List<OutboundSample>();
         public override string ToString()
         {
-            return StartUtc.ToLocalTime().ToString("dd/MM/yyyy à HH:mm:ss") + " · " + Rows.Count + " destination(s)";
+            return StartUtc.ToLocalTime().ToString("dd/MM/yyyy à HH:mm:ss") + " · " + DestinationCount(Rows.Count);
         }
+
+        internal static string DestinationCount(int count) { return count + (count > 1 ? " destinations" : " destination"); }
     }
 
     internal static class OutboundHost

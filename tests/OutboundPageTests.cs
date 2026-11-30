@@ -40,6 +40,8 @@ namespace AtelierPC
                 var status = (TextBlock)window.FindName("OutboundStatus");
                 WaitForDevicePage(window, () => start.IsEnabled);
                 Check(calls == 0 && !((Button)window.FindName("OutboundStop")).IsEnabled, "Ouvrir l’outil laisse la surveillance arrêtée");
+                Check(!((FrameworkElement)window.FindName("OutboundFilters")).IsVisible &&
+                    ((TextBlock)window.FindName("OutboundCount")).Text == "Aucune session enregistrée", "Premier démarrage guidé avant la première session");
                 ClickVisible(start);
                 var table = (DataGrid)window.FindName("OutboundTable");
                 var onlyAlerts = (CheckBox)window.FindName("OutboundAlerts");
@@ -48,6 +50,13 @@ namespace AtelierPC
                 table.SelectedIndex = 0;
                 Check(((TextBlock)window.FindName("OutboundDetail")).Text.Contains("CERT Polska"),
                     "Une liste arrivée après le contact signale la destination et sa source");
+                window.Width = 415;
+                UpdateNavigationLayout(window);
+                Check(table.Tag as string == "Compact" && table.Columns.Last().Visibility == Visibility.Collapsed &&
+                    ((FrameworkElement)window.FindName("OutboundSelection")).IsVisible, "Fenêtre minimale avec destination et alerte sélectionnée lisibles");
+                window.Width = 1100;
+                UpdateNavigationLayout(window);
+                Check(table.Columns.Last().Visibility == Visibility.Visible, "Signalements en colonne dans la grande fenêtre");
                 ClickVisible((Button)window.FindName("BackNav"));
                 WaitForDevicePage(window, () => !page.IsBusy);
                 Check(search.Text == "exfiltration", "Retour au filtre du catalogue");

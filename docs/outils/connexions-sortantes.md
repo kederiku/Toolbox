@@ -6,7 +6,7 @@ Cherchez le nom du programme, un domaine ou une adresse IP. Sélectionnez une li
 
 ## Identifier le site
 
-La colonne **Adresse IP** indique le serveur observé. Un domaine peut lui être associé quand le même programme vient de demander sa résolution à Windows. Le détail précise alors « domaine associé par DNS ». Si plusieurs sites partagent l’IP et que l’association est ambiguë, le détail indique « domaine indéterminé ». Un navigateur qui utilise son propre DNS, un VPN ou un proxy peut limiter l’identification du site final. Le contenu d’un transfert HTTPS reste chiffré.
+La colonne **Destination** affiche l’adresse IP du serveur ou, quand il est disponible, le domaine avec son adresse en dessous. Le détail précise « domaine associé par DNS » quand le même programme vient de demander sa résolution à Windows. Si plusieurs sites partagent l’IP et que l’association est ambiguë, le détail indique « domaine indéterminé ». Un navigateur qui utilise son propre DNS, un VPN ou un proxy peut limiter l’identification du site final. Le contenu d’un transfert HTTPS reste chiffré.
 
 ## Comprendre une alerte
 
