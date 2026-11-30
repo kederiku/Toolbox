@@ -9,7 +9,6 @@ using System.Windows;
 [assembly: AssemblyTitle("Toolbox")]
 [assembly: AssemblyProduct("Toolbox")]
 [assembly: AssemblyDescription("Dépannage guidé de Windows, du matériel et du réseau")]
-[assembly: AssemblyVersion("1.7.0.0")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 namespace AtelierPC

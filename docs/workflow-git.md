@@ -1,6 +1,6 @@
 # Workflow Git et GitHub Actions
 
-Les changements arrivent sur `main` par une pull request (PR). La fusion rend le changement disponible dans les sources. Pour distribuer une nouvelle version de **Toolbox.exe**, le mainteneur publie ensuite un tag.
+Les changements arrivent sur `main` par une pull request (PR). Après chaque fusion, GitHub Actions compile et teste **Toolbox.exe**, puis crée le tag et publie la release avec cet exécutable.
 
 ## Proposer un changement
 
@@ -41,21 +41,8 @@ Pour essayer une compilation, ouvrez son exécution dans **Actions** puis télé
 
 ## Publier une version de Toolbox
 
-1. Dans la PR de la version `X.Y.Z`, réglez `AssemblyVersion` dans [src/App.cs](../src/App.cs) et la version de `assemblyIdentity` dans [src/app.manifest](../src/app.manifest) sur `X.Y.Z.0`. Toolbox vérifie que la version de l’exécutable téléchargé correspond exactement au tag `vX.Y.Z`.
-2. Après la fusion, copiez depuis GitHub le SHA du commit de fusion sur `main`. Dans PowerShell, saisissez ce SHA et le numéro de version sans le préfixe `v`, puis vérifiez le commit affiché.
+Chaque fusion sur `main` reçoit un numéro. La première release automatique est **1.8.0**. Les suivantes deviennent **1.8.1**, **1.8.2**, etc. Pour ouvrir une nouvelle série, modifiez [VERSION](../VERSION) dans la PR correspondante, par exemple en `1.9.0`. Choisissez une valeur supérieure à la dernière version publiée.
 
-   ```powershell
-   git fetch origin main --tags
-   $commit = Read-Host "SHA du commit fusionné sur main"
-   $version = Read-Host "Version préparée dans la PR (X.Y.Z)"
-   git show --no-patch --oneline $commit
-   ```
+Le script de compilation et Visual Studio calculent le numéro à partir du nombre de commits sur la ligne principale depuis le dernier changement de `VERSION`. Utilisez un clone avec l’historique complet pour reproduire une version publiée. Un dossier de sources sans Git utilise le numéro de base.
 
-3. Créez le nouveau tag sur ce commit. Si la création réussit, poussez ce tag sur GitHub.
-
-   ```powershell
-   git tag "v$version" $commit
-   git push origin "refs/tags/v$version"
-   ```
-
-4. Dans **Actions**, ouvrez l’exécution associée au tag. Après le contrôle **windows**, la tâche **Publier Toolbox.exe** récupère la compilation testée et la joint à la version dans **Releases**. Vérifiez que **Toolbox.exe** y apparaît et que le lien permanent du README permet de le télécharger. [Versions publiées](https://github.com/kederiku/Toolbox/releases) · [Téléchargement de la dernière version](https://github.com/kederiku/Toolbox/releases/latest/download/Toolbox.exe)
+Après réussite du contrôle **windows** sur `main`, la tâche **Publier Toolbox.exe** vérifie l’empreinte du fichier compilé, crée le tag sur le commit testé et joint l’exécutable à la release. Si cette tâche échoue, relancez-la depuis **Actions**. Une nouvelle tentative pour le même commit retrouve le même numéro. [Versions publiées](https://github.com/kederiku/Toolbox/releases) · [Téléchargement de la dernière version](https://github.com/kederiku/Toolbox/releases/latest/download/Toolbox.exe)
