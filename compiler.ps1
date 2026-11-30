@@ -13,7 +13,6 @@ foreach ($metadata in @('Windows.Foundation', 'Windows.Storage', 'Windows.Data',
 $references += '/reference:' + (Join-Path $framework 'System.Windows.Forms.dll')
 $references += '/reference:' + (Join-Path $env:WINDIR 'System32\WinMetadata\Windows.Networking.winmd')
 $options = @('/nologo', '/utf8output', '/codepage:65001', '/warnaserror+', '/optimize+', '/platform:anycpu')
-$options += '/win32manifest:' + (Join-Path $PSScriptRoot 'src\app.manifest')
 $sortie = Join-Path $PSScriptRoot 'Toolbox.exe'
 $options += '/resource:' + (Join-Path $PSScriptRoot 'src\Fenetre.xaml') + ',AtelierPC.Fenetre.xaml'
 $options += '/resource:' + (Join-Path $PSScriptRoot 'vendor\ImageMagick\ImageMagick-7.1.2-36-Q8-x86.zip') + ',AtelierPC.ImageEngine.zip'
@@ -48,7 +47,11 @@ if ($Tester) {
 }
 $commun = Join-Path $PSScriptRoot 'updater\UpdateFiles.cs'
 $assistant = Join-Path ([System.IO.Path]::GetTempPath()) ('Toolbox.UpdateHelper-' + [Guid]::NewGuid() + '.exe')
+$versionDir = Join-Path ([System.IO.Path]::GetTempPath()) ('Toolbox.Version-' + [Guid]::NewGuid())
 try {
+    & (Join-Path $PSScriptRoot 'build\prepare-version.ps1') -OutputDirectory $versionDir
+    $fichiers += Join-Path $versionDir 'Version.g.cs'
+    $options += '/win32manifest:' + (Join-Path $versionDir 'app.manifest')
     & $compilateur /nologo /utf8output /codepage:65001 /warnaserror+ /optimize+ /target:exe /reference:System.Windows.Forms.dll ("/out:" + $assistant) $commun (Join-Path $PSScriptRoot 'updater\Program.cs')
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $options += '/resource:' + $assistant + ',AtelierPC.UpdateHelper.exe'
@@ -56,6 +59,13 @@ try {
     & $compilateur @options @references ("/out:" + $sortie) @fichiers
 } finally {
     if (Test-Path -LiteralPath $assistant) { Remove-Item -LiteralPath $assistant }
+    if (Test-Path -LiteralPath $versionDir) {
+        foreach ($file in @('Version.g.cs', 'app.manifest')) {
+            $generated = Join-Path $versionDir $file
+            if (Test-Path -LiteralPath $generated) { Remove-Item -LiteralPath $generated }
+        }
+        [IO.Directory]::Delete($versionDir)
+    }
 }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($Tester) {
