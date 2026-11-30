@@ -40,7 +40,7 @@ namespace AtelierPC
             var button = new Button {
                 Name = name, Content = row, Style = (Style)Window.FindResource("Action"),
                 HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center,
-                Padding = new Thickness(16, 13, 16, 13), Margin = new Thickness(0, 0, 7, 7)
+                Padding = new Thickness(16, 13, 16, 13), Margin = new Thickness(4, 0, 4, 8)
             };
             AutomationProperties.SetName(button, symptom);
             AutomationProperties.SetHelpText(button, checks);

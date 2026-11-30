@@ -27,10 +27,14 @@ namespace AtelierPC
         void ShowInterventionReport()
         {
             bool hasEntries = interventionEntries.Count > 0;
-            Get<Button>("CopyReport").IsEnabled = hasEntries;
+            var copy = Get<Button>("CopyReport");
+            copy.IsEnabled = hasEntries;
+            copy.Visibility = hasEntries ? Visibility.Visible : Visibility.Collapsed;
+            Get<StackPanel>("ReportEmpty").Visibility = hasEntries ? Visibility.Collapsed : Visibility.Visible;
             Get<TextBlock>("ReportFeedback").Text = "";
-            Get<TextBox>("ReportText").Text = hasEntries ? InterventionText()
-                : "Aucun contrôle effectué dans cette session. Choisissez un symptôme sur l’accueil, puis lancez la vérification.";
+            var text = Get<TextBox>("ReportText");
+            text.Text = hasEntries ? InterventionText() : "";
+            text.Visibility = copy.Visibility;
         }
 
         void CopyInterventionReport()

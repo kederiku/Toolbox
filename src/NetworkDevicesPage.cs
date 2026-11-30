@@ -66,6 +66,13 @@ namespace AtelierPC
             view = new ListCollectionView(devices);
             view.Filter = MatchesFilter;
             table.ItemsSource = view;
+            var macColumn = table.Columns.Single(c => c.SortMemberPath == "MacAddress");
+            // Reserve room for the three minimum column widths, borders and vertical scrollbar.
+            double fullTableWidth = table.Columns.Sum(c => c.MinWidth) + SystemParameters.VerticalScrollBarWidth + 2;
+            table.SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
+                if (e.WidthChanged)
+                    macColumn.Visibility = e.NewSize.Width < fullTableWidth ? Visibility.Collapsed : Visibility.Visible;
+            };
             var ipColumn = table.Columns.Single(c => c.SortMemberPath == "AddressNumber");
             ipColumn.SortDirection = ListSortDirection.Ascending;
             view.SortDescriptions.Add(new SortDescription(ipColumn.SortMemberPath, ListSortDirection.Ascending));
@@ -157,9 +164,11 @@ namespace AtelierPC
             devices.Clear();
             rowByAddress.Clear();
             UpdateCount();
-            search.IsEnabled = connection.IsEnabled = false;
+            bool focusCancel = search.IsKeyboardFocused;
             cancel.IsEnabled = true;
             cancel.Visibility = progress.Visibility = Visibility.Visible;
+            if (focusCancel) cancel.Focus();
+            search.IsEnabled = connection.IsEnabled = false;
             progress.IsIndeterminate = true;
             status.Text = "Recherche en cours sur " + selected.Name + "…";
             try
@@ -213,8 +222,9 @@ namespace AtelierPC
         {
             running = null;
             progress.IsIndeterminate = false;
-            cancel.Visibility = progress.Visibility = Visibility.Collapsed;
             search.IsEnabled = connection.IsEnabled = true;
+            if (cancel.IsKeyboardFocused) search.Focus();
+            cancel.Visibility = progress.Visibility = Visibility.Collapsed;
             UpdateCount();
             UpdateRouterStatus();
         }
@@ -266,7 +276,7 @@ namespace AtelierPC
             }
             int named = devices.Count(d => d.UsesRouterName);
             routerStatus.Text = "Relevé de " + importedAt.ToString("t") + " · " + routerView.Count + " / " + routerRows.Count +
-                (routerRows.Count == 1 ? " ligne affichée." : " lignes affichées.") +
+                (routerView.Count == 1 ? " ligne affichée." : " lignes affichées.") +
                 (router.OfflineCount == 0 ? "" : " Hors ligne écartés : " + router.OfflineCount + ".") +
                 (named == 0 ? "" : " Noms retrouvés dans la liste du PC : " + named + ".");
         }

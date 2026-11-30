@@ -63,6 +63,7 @@ namespace AtelierPC
             InitializeCatalogSearch(tools, catalogPage);
             BuildGuide((StackPanel)help.View);
             Get<Button>("CatalogGuided").Click += async delegate { await OpenPageAsync(guided); };
+            Get<Button>("ReportGuided").Click += async delegate { await OpenPageAsync(guided); };
             Get<Button>("CatalogChooseFavorites").Click += async delegate {
                 await OpenPageAsync(settings);
                 var favorite = Get<CheckBox>("Favorite" + tools[0].NavName);
@@ -305,7 +306,7 @@ namespace AtelierPC
 
         void BuildGuide(StackPanel guide)
         {
-            AddHelp(guide, "Comment retrouver un outil ?", "Saisissez un nom, un symptôme ou un format dans la recherche. Entrée ouvre le premier résultat et la flèche bas permet de parcourir les cartes. Le filtre Favoris réunit les outils choisis dans Paramètres. Ctrl+K rejoint la recherche depuis un outil et Alt+Gauche retrouve votre sélection.");
+            AddHelp(guide, "Comment retrouver un outil ?", "Saisissez un nom, un symptôme ou un format. Entrée ouvre le résultat indiqué sous la recherche. La flèche bas place le focus sur la première carte. Sélectionnez l’étoile d’un outil pour le retrouver dans Favoris. Ctrl+K rejoint la recherche et Alt+Gauche revient à votre sélection.");
             AddHelp(guide, "Par où commencer pour dépanner le PC ?", "Ouvrez Dépannage guidé dans le menu et choisissez le symptôme. Pour un PC lent, lancez la mesure pendant le ralentissement. Pour Internet, le diagnostic recherche une panne de connexion et le test de débit mesure la vitesse.");
             AddHelp(guide, "Comment conserver le rapport d’intervention ?", "Le rapport rassemble les contrôles de la session et leurs résultats. Ouvrez Rapport et copiez son contenu avant de fermer Toolbox.");
             AddHelp(guide, "Comment identifier une panne USB ?", "Dans Matériel, ouvrez Carte USB et sélectionnez l’accessoire. Sa fiche indique les erreurs de ses fonctions et ses ports COM actuels. Pour une coupure intermittente, ouvrez Activité des branchements. Le suivi continue sur les autres pages jusqu’à sa suspension ou la fermeture.");

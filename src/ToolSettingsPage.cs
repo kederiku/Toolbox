@@ -69,7 +69,8 @@ namespace AtelierPC
             var box = new CheckBox {
                 Name = (menu ? "Show" : "Favorite") + tool.NavName,
                 IsChecked = menu ? !tool.HiddenFromMenu : tool.IsFavorite,
-                Padding = new Thickness(2), MinHeight = 32, VerticalContentAlignment = VerticalAlignment.Center,
+                Padding = new Thickness(2), MinHeight = 32, MinWidth = 32, HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center,
                 FocusVisualStyle = (Style)Window.FindResource("FocusRing")
             };
             string label = menu ? "Afficher dans le menu latéral" : "Ajouter aux favoris";
@@ -82,17 +83,11 @@ namespace AtelierPC
                 bool previous = menu ? !tool.HiddenFromMenu : tool.IsFavorite;
                 if (selected == previous) return;
                 var notice = Get<TextBlock>("SettingsNotice");
-                try { toolPreferences.Write(tool.NavName, option, menu ? !selected : selected); }
-                catch (Exception ex)
+                if (!SaveToolPreference(tool, option, menu ? !selected : selected, notice))
                 {
-                    if (!(ex is IOException || ex is UnauthorizedAccessException || ex is SecurityException)) throw;
                     box.IsChecked = previous;
-                    notice.Text = "Impossible d’enregistrer ce choix pour « " + tool.Title + " ». Réessayez après avoir vérifié l’accès à votre dossier de paramètres.";
-                    notice.Visibility = Visibility.Visible;
-                    notice.BringIntoView();
                     return;
                 }
-                notice.Visibility = Visibility.Collapsed;
                 if (menu)
                 {
                     tool.HiddenFromMenu = !selected;
@@ -107,6 +102,21 @@ namespace AtelierPC
             box.Checked += changed;
             box.Unchecked += changed;
             return box;
+        }
+
+        bool SaveToolPreference(NavigationPage tool, ToolPreference option, bool value, TextBlock notice)
+        {
+            try { toolPreferences.Write(tool.NavName, option, value); }
+            catch (Exception ex)
+            {
+                if (!(ex is IOException || ex is UnauthorizedAccessException || ex is SecurityException)) throw;
+                notice.Text = "Impossible d’enregistrer ce choix pour « " + tool.Title + " ». Vérifiez l’accès à votre dossier de paramètres.";
+                notice.Visibility = Visibility.Visible;
+                notice.BringIntoView();
+                return false;
+            }
+            notice.Visibility = Visibility.Collapsed;
+            return true;
         }
     }
 }

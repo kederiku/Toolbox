@@ -107,16 +107,20 @@ namespace AtelierPC
                 var changes = tracker.Update(current, historical ?? new List<Device>());
                 RecordUsbSnapshot(current, changes, historical != null);
                 ShowPortChanges(changes, historical != null);
+                bool compactBranches = mapItems.Count == 0 && map.HubCount + map.DeviceCount >= 16;
+                var previousUnattached = tree.Items.Cast<TreeViewItem>().FirstOrDefault(item => item.Tag == null);
+                TreeViewItem unattached = null;
                 tree.Items.Clear();
                 mapItems.Clear();
-                foreach (var host in map.Controllers) tree.Items.Add(MapRow(host, collapsed));
+                foreach (var host in map.Controllers) tree.Items.Add(MapRow(host, collapsed, compactBranches));
                 if (map.Unattached.Count > 0)
                 {
                     const string unknown = "Rattachement indéterminé";
-                    var separate = new TreeViewItem { Header = Text(unknown, 14, true, "MutedBrush"), IsExpanded = true };
-                    AutomationProperties.SetName(separate, unknown);
-                    foreach (var node in map.Unattached) separate.Items.Add(MapRow(node, collapsed));
-                    tree.Items.Add(separate);
+                    unattached = new TreeViewItem { Header = Text(unknown, 14, true, "MutedBrush"),
+                        IsExpanded = previousUnattached == null || previousUnattached.IsExpanded };
+                    AutomationProperties.SetName(unattached, unknown);
+                    foreach (var node in map.Unattached) unattached.Items.Add(MapRow(node, collapsed, compactBranches));
+                    tree.Items.Add(unattached);
                 }
                 Get<TextBlock>("MapStamp").Text = "Relevé à " + observedAt.ToString("HH:mm:ss");
                 if (tree.Items.Count == 0)
@@ -139,10 +143,21 @@ namespace AtelierPC
                 }
                 // An explicitly requested device remains visible even inside a previously folded branch.
                 var nodeToShow = (UsbNode)selection.Tag;
-                for (var parent = nodeToShow.Parent; parent != null; parent = parent.Parent)
+                var root = nodeToShow;
+                while (root.Parent != null)
                 {
+                    root = root.Parent;
                     TreeViewItem row;
-                    if (parent.Device.Id != null && mapItems.TryGetValue(parent.Device.Id, out row)) row.IsExpanded = true;
+                    if (root.Device.Id != null && mapItems.TryGetValue(root.Device.Id, out row)) row.IsExpanded = true;
+                }
+                if (unattached != null && map.Unattached.Contains(root))
+                {
+                    if (requestedMapId != null) unattached.IsExpanded = true;
+                    else if (!unattached.IsExpanded)
+                    {
+                        selection = unattached;
+                        nodeToShow = null;
+                    }
                 }
                 selection.IsSelected = true;
                 ShowMapDetail(nodeToShow);
@@ -174,7 +189,7 @@ namespace AtelierPC
             return count + " " + singular + (count > 1 ? "s" : "");
         }
 
-        TreeViewItem MapRow(UsbNode node, HashSet<string> collapsed)
+        TreeViewItem MapRow(UsbNode node, HashSet<string> collapsed, bool compactBranches)
         {
             var d = node.Device;
             bool controller = d.Kind == UsbKind.Controller;
@@ -184,11 +199,12 @@ namespace AtelierPC
             string ink = controller ? "SurfaceBrush" : device ? "MutedBrush" : "AccentBrush";
             var header = new DockPanel();
             header.Children.Add(new Border { Background = Ink(fill), CornerRadius = new CornerRadius(7),
-                Width = 30, Height = 30, VerticalAlignment = VerticalAlignment.Center, Child = Glyph(symbol, 16, ink) });
+                Width = device ? 23 : 30, Height = device ? 23 : 30, VerticalAlignment = VerticalAlignment.Center, Child = Glyph(symbol, 16, ink) });
             var lines = new StackPanel { Margin = new Thickness(9, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             lines.Children.Add(Text(node.Title, 14, !device, "TextBrush"));
             string meta = device || node.Title == node.KindLabel ? "" : node.KindLabel;
             if (node.PortLabel.Length > 0) meta += (meta.Length == 0 ? "" : "  ·  ") + node.PortLabel;
+            if (!device && node.Children.Count > 0) meta += (meta.Length == 0 ? "" : "  ·  ") + CountLabel(node.Children.Count, "branchement");
             if (meta.Length > 0) lines.Children.Add(Text(meta, 12, false, "MutedBrush"));
             if (node.NeedsAttention)
             {
@@ -202,13 +218,13 @@ namespace AtelierPC
             }
             header.Children.Add(lines);
             var row = new TreeViewItem { Tag = node, Header = header,
-                IsExpanded = string.IsNullOrEmpty(d.Id) || !collapsed.Contains(d.Id) };
+                IsExpanded = (string.IsNullOrEmpty(d.Id) || !collapsed.Contains(d.Id)) && !(compactBranches && !controller && node.Parent != null && node.Parent.Device.Kind != UsbKind.Controller) };
             AutomationProperties.SetName(row, string.Join(", ", new[] { node.KindLabel, node.Title, node.PortLabel, node.RowIssue }
                 .Where(s => s.Length > 0).Distinct()));
             if (!string.IsNullOrEmpty(d.Id)) mapItems[d.Id] = row;
             foreach (var function in node.FunctionDevices)
                 if (!string.IsNullOrEmpty(function.Id)) mapItems[function.Id] = row;
-            foreach (var child in node.Children) row.Items.Add(MapRow(child, collapsed));
+            foreach (var child in node.Children) row.Items.Add(MapRow(child, collapsed, compactBranches));
             return row;
         }
 

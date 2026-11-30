@@ -17,6 +17,19 @@ namespace AtelierPC
             Window window;
             using (var xaml = typeof(Shell).Assembly.GetManifestResourceStream("AtelierPC.Fenetre.xaml"))
                 window = (Window)System.Windows.Markup.XamlReader.Load(xaml);
+            var form = (Grid)((DataTemplate)window.FindResource("RouterImportForm")).LoadContent();
+            ((Expander)form.FindName("PasteBox")).IsExpanded = true;
+            var preview = (DataGrid)form.FindName("BoxPreview");
+            preview.ItemsSource = new[] { new RouterClient("Imprimante", "", "192.168.1.20", true) };
+            ((TextBlock)form.FindName("BoxMessage")).Text = "Une ligne à importer.";
+            form.Measure(new Size(370, 340));
+            form.Arrange(new Rect(0, 0, 370, 340));
+            form.UpdateLayout();
+            var scroll = (ScrollViewer)form.FindName("BoxScroll");
+            var accept = (Button)form.FindName("AcceptBoxImport");
+            Check(preview.ActualHeight >= preview.RowHeight * 2 && scroll.ScrollableHeight > 0 &&
+                accept.TranslatePoint(new Point(0, accept.ActualHeight), form).Y <= 340 - form.Margin.Top - form.Margin.Bottom,
+                "En petite fenêtre l’aperçu reste consultable et les commandes d’importation restent visibles");
             var previous = SynchronizationContext.Current;
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
             try

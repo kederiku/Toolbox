@@ -33,9 +33,11 @@ namespace AtelierPC
             accept = (Button)form.FindName("AcceptBoxImport");
             var read = (Button)form.FindName("ReadBox");
             var paste = (Expander)form.FindName("PasteBox");
+            var previewText = (Button)form.FindName("PreviewBoxText");
+            previewText.IsEnabled = false;
             message.Text = network.Gateways.Length == 0
                 ? "Aucune passerelle indiquée. Vous pouvez saisir l’adresse locale de la box à l’ouverture ou coller sa liste."
-                : "Aperçu de la liste à importer.";
+                : "";
             read.Click += delegate {
                 try
                 {
@@ -57,9 +59,10 @@ namespace AtelierPC
                 entries = null;
                 preview.ItemsSource = null;
                 accept.IsEnabled = false;
-                message.Text = "Cliquez sur « Afficher l’aperçu » pour relire les appareils reconnus.";
+                previewText.IsEnabled = !string.IsNullOrWhiteSpace(text.Text);
+                message.Text = "";
             };
-            ((Button)form.FindName("PreviewBoxText")).Click += delegate { Preview(text.Text); };
+            previewText.Click += delegate { Preview(text.Text); };
             accept.Click += delegate { if (entries != null && entries.Count > 0) dialog.DialogResult = true; };
         }
 
@@ -83,6 +86,8 @@ namespace AtelierPC
             message.Text = entries.Count + (entries.Count == 1 ? " ligne reconnue." : " lignes reconnues.") +
                 (offline == 0 ? "" : " Lignes hors ligne écartées à l’importation : " + offline + ".") +
                 " L’importation remplacera le précédent relevé de la box.";
+            preview.UpdateLayout();
+            preview.BringIntoView(new Rect(0, 0, 1, preview.RowHeight * 2));
         }
 
         internal static void AddColumns(DataGrid grid)
