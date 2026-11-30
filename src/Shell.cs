@@ -59,7 +59,7 @@ namespace AtelierPC
             };
             WatchUsbChanges();
             UpdateNotice.WaitForTool(Window, () => busy || enabling || cleaningUsb || readingMap ||
-                performanceRun != null || speedCancellation != null || integrity.IsRunning);
+                performanceRun != null || speedCancellation != null || this.integrity.IsRunning);
             Get<StackPanel>("MapPage").SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
                 if (e.WidthChanged) SizeMapLayout(e.NewSize.Width);
             };
