@@ -42,11 +42,12 @@ namespace AtelierPC
                     var requests = new List<string>();
                     string destination = Path.Combine(dir, "copie choisie.mp4");
                     serving = Task.Run(() => ServeYoutubeMedia(server, video, audio, requests));
-                    var messages = new List<string>();
-                    YoutubeDownloader.Save(source, selection, destination, false, token, messages.Add);
+                    var percentages = new List<double?>();
+                    YoutubeDownloader.Save(source, selection, destination, false, token, (step, percent) => percentages.Add(percent));
                     Check(requests.Contains("/sound") && requests.Contains("/small") && !requests.Contains("/large"),
                         "Seuls le son et la résolution choisie sont téléchargés");
-                    Check(messages.Any(m => m.Contains("%")), "Le moteur communique la progression du transfert");
+                    Check(percentages.Any(value => value > 0 && value <= 100) && percentages.Contains(null),
+                        "Le moteur distingue les pourcentages mesurés des étapes sans mesure");
                     string streams = ffmpeg.Run("ffprobe", new[] { "-v", "error", "-show_entries", "stream=codec_type,width,height", "-of", "csv=p=0", destination }, token);
                     Check(streams.Contains("video,160,90") && streams.Contains("audio"), "Le MP4 enregistré contient la résolution choisie et le son");
                     string mp3 = Path.Combine(dir, "audio choisi.mp3");
@@ -84,7 +85,7 @@ namespace AtelierPC
                         try
                         {
                             YoutubeDownloader.Save(source, selection, destination, true, cancel.Token,
-                                message => {
+                                (message, percent) => {
                                     if (!message.StartsWith("Enregistrement")) return;
                                     string file = Directory.GetFiles(dir, "piece-136.media", SearchOption.AllDirectories).Single();
                                     held = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read);

@@ -1,7 +1,9 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -27,8 +29,8 @@ namespace AtelierPC
     internal sealed class YoutubePage
     {
         internal delegate void SaveVideo(YoutubeVideo video, YoutubeResolution resolution, string path,
-            bool overwrite, CancellationToken token, Action<string> progress);
-        internal delegate void SaveAudio(YoutubeVideo video, string path, bool overwrite, CancellationToken token, Action<string> progress);
+            bool overwrite, CancellationToken token, Action<string, double?> progress);
+        internal delegate void SaveAudio(YoutubeVideo video, string path, bool overwrite, CancellationToken token, Action<string, double?> progress);
 
         readonly Window window;
         readonly Func<string, CancellationToken, YoutubeVideo> inspect;
@@ -38,12 +40,12 @@ namespace AtelierPC
         readonly Func<string, bool> confirmOverwrite;
         readonly Action<string> openFolder;
         readonly TextBox input;
-        readonly Button inspectButton, saveButton, cancelButton, openButton;
-        readonly TextBlock title, status, savedPath, modeHint, resultTitle;
+        readonly Button inspectButton, saveButton, cancelButton, openButton, pasteButton;
+        readonly TextBlock title, status, savedPath, modeHint, resultTitle, sourceDetail, percentLabel;
         readonly RadioButton videoMode, audioMode;
         readonly ComboBox resolutions;
         readonly StackPanel choices, resolutionFields;
-        readonly Border result;
+        readonly Border result, preview, feedback;
         readonly ProgressBar progress;
         YoutubeVideo video;
         CancellationTokenSource running;
@@ -51,7 +53,7 @@ namespace AtelierPC
 
         internal YoutubePage(Window window, Func<string, CancellationToken, YoutubeVideo> inspect = null,
             SaveVideo save = null, SaveAudio saveAudio = null, Func<SaveFileDialog, bool?> showDialog = null, Func<string, bool> confirmOverwrite = null,
-            Action<string> openFolder = null)
+            Action<string> openFolder = null, Func<string> clipboardText = null)
         {
             this.window = window;
             this.inspect = inspect ?? YoutubeDownloader.Inspect;
@@ -63,6 +65,11 @@ namespace AtelierPC
                 using (Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, Verb = "open" })) { }
             };
             input = Get<TextBox>("Input");
+            pasteButton = Get<Button>("Paste");
+            preview = Get<Border>("Preview");
+            feedback = Get<Border>("Feedback");
+            sourceDetail = Get<TextBlock>("SourceDetail");
+            percentLabel = Get<TextBlock>("Percent");
             videoMode = Get<RadioButton>("VideoMode");
             audioMode = Get<RadioButton>("AudioMode");
             modeHint = Get<TextBlock>("ModeHint");
@@ -79,20 +86,44 @@ namespace AtelierPC
             resultTitle = Get<TextBlock>("ResultTitle");
             savedPath = Get<TextBlock>("SavedPath");
             openButton = Get<Button>("OpenFolder");
+            var workspace = Get<Grid>("Workspace");
+            var sourcePane = Get<Border>("SourcePane");
+            var formatPane = Get<Border>("FormatPane");
+            workspace.SizeChanged += delegate(object sender, SizeChangedEventArgs e) {
+                if (!e.WidthChanged) return;
+                bool compact = e.NewSize.Width < 690;
+                Grid.SetRow(formatPane, compact ? 1 : 0);
+                Grid.SetColumn(formatPane, compact ? 0 : 1);
+                workspace.ColumnDefinitions[1].Width = compact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+                sourcePane.Margin = compact ? new Thickness(0, 0, 0, 10) : new Thickness(0, 0, 14, 0);
+            };
+            pasteButton.Click += delegate {
+                input.Focus();
+                try
+                {
+                    string text = clipboardText == null ? Clipboard.GetText() : clipboardText();
+                    if (string.IsNullOrWhiteSpace(text)) ShowFeedback("Le presse-papiers ne contient pas de texte.", true);
+                    else { input.Text = text.Trim(); input.CaretIndex = input.Text.Length; }
+                }
+                catch (ExternalException) { ShowFeedback("Le presse-papiers est occupé. Réessayez ou saisissez le lien.", true); }
+            };
             input.TextChanged += delegate { Discard(); };
             input.KeyDown += async delegate(object sender, KeyEventArgs e) {
                 if (e.Key != Key.Enter || !inspectButton.IsEnabled) return;
                 e.Handled = true;
                 await InspectAsync();
             };
-            resolutions.SelectionChanged += delegate { Refresh(); };
+            resolutions.SelectionChanged += delegate {
+                if (video != null && running == null) { savedPath.Text = ""; ShowFeedback(""); }
+                Refresh();
+            };
             audioMode.Checked += ModeChanged;
             videoMode.Checked += ModeChanged;
             inspectButton.Click += async delegate { await InspectAsync(); };
             saveButton.Click += async delegate { await SaveAsync(); };
             cancelButton.Click += delegate {
                 if (running == null) return;
-                status.Text = "Annulation en cours…";
+                ShowFeedback("Annulation en cours…");
                 running.Cancel();
                 Refresh();
             };
@@ -115,8 +146,19 @@ namespace AtelierPC
         void ModeChanged(object sender, RoutedEventArgs e)
         {
             savedPath.Text = "";
-            if (video != null) status.Text = "";
+            if (video != null) ShowFeedback("");
             Refresh();
+        }
+
+        void ShowFeedback(string text, bool warning = false, double? percent = null)
+        {
+            status.Text = text;
+            feedback.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            feedback.Tag = warning ? "Attention" : null;
+            progress.IsIndeterminate = running != null && !percent.HasValue;
+            progress.Value = percent.GetValueOrDefault();
+            percentLabel.Text = percent.HasValue ? percent.Value.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) + " %" : "";
+            if (warning && feedback.IsVisible) feedback.BringIntoView();
         }
 
         void Refresh()
@@ -126,7 +168,7 @@ namespace AtelierPC
             bool hasAudio = video != null && !string.IsNullOrEmpty(video.AudioSelector);
             bool silent = hasVideo && !hasAudio;
             videoMode.IsEnabled = audioMode.IsEnabled = idle;
-            videoMode.Content = silent ? "Vidéo sans son (MP4)" : "Vidéo avec son (MP4)";
+            videoMode.Tag = silent ? "Sans son" : "Image et son";
             modeHint.Text = "";
             if (idle)
             {
@@ -136,18 +178,21 @@ namespace AtelierPC
                 else if (AudioOnly && !hasAudio)
                     modeHint.Text = "Aucune piste audio n’est disponible pour cette source.";
                 else if (!AudioOnly && !hasVideo)
-                    modeHint.Text = "Aucune résolution vidéo n’est disponible. Choisissez « Audio seul (MP3) » pour enregistrer le son.";
+                    modeHint.Text = "Aucune résolution vidéo n’est disponible. Choisissez « Audio MP3 » pour enregistrer le son.";
                 else if (!AudioOnly && silent)
                     modeHint.Text = "Cette source est muette. Le MP4 sera enregistré sans son.";
             }
             input.IsReadOnly = saving;
+            pasteButton.IsEnabled = idle;
             inspectButton.IsEnabled = idle && !string.IsNullOrWhiteSpace(input.Text);
+            inspectButton.Content = video == null ? "Analyser le lien" : "Réanalyser le lien";
             inspectButton.SetResourceReference(FrameworkElement.StyleProperty, video == null ? "PrimaryAction" : "Action");
-            choices.Visibility = video == null ? Visibility.Collapsed : Visibility.Visible;
+            choices.Visibility = preview.Visibility = video == null ? Visibility.Collapsed : Visibility.Visible;
             resolutionFields.Visibility = !AudioOnly && hasVideo ? Visibility.Visible : Visibility.Collapsed;
             resolutions.IsEnabled = idle;
             saveButton.IsEnabled = idle && (AudioOnly ? hasAudio : hasVideo && resolutions.SelectedItem != null);
-            progress.IsIndeterminate = !idle;
+            saveButton.Content = AudioOnly ? "Télécharger le MP3…" : "Télécharger le MP4…";
+            saveButton.SetResourceReference(FrameworkElement.StyleProperty, savedPath.Text.Length == 0 ? "PrimaryAction" : "Action");
             cancelButton.Visibility = progress.Visibility = idle ? Visibility.Collapsed : Visibility.Visible;
             cancelButton.IsEnabled = !idle && !running.IsCancellationRequested;
             result.Visibility = savedPath.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -159,7 +204,8 @@ namespace AtelierPC
             if (running != null) running.Cancel();
             video = null;
             resolutions.ItemsSource = null;
-            title.Text = savedPath.Text = status.Text = "";
+            title.Text = sourceDetail.Text = savedPath.Text = "";
+            ShowFeedback(running == null ? "" : "Annulation en cours…");
             Refresh();
         }
 
@@ -180,9 +226,12 @@ namespace AtelierPC
                 token.ThrowIfCancellationRequested();
                 video = found;
                 title.Text = found.Title;
+                int count = found.Resolutions.Length;
+                sourceDetail.Text = count == 0 ? "Piste audio seule" : (count == 1 ? "1 résolution" : count + " résolutions")
+                    + (string.IsNullOrEmpty(found.AudioSelector) ? " · Vidéo sans son" : " · Avec piste audio");
                 resolutions.ItemsSource = found.Resolutions;
-                resolutions.SelectedIndex = -1;
-                status.Text = "";
+                resolutions.SelectedIndex = count == 0 ? -1 : 0;
+                ShowFeedback("");
             });
             if (video == null || closed) return;
             if (resolutionFields.IsVisible) resolutions.Focus();
@@ -228,22 +277,23 @@ namespace AtelierPC
                 overwrite = File.Exists(path);
                 if (overwrite && !confirmOverwrite(path)) return;
             }
-            catch (Exception ex) { status.Text = ex.Message; return; }
+            catch (Exception ex) { ShowFeedback(ex.Message, true); return; }
             if (video != selected || AudioOnly != audio || (!audio && resolutions.SelectedItem != resolution) || closed) return;
             saving = true;
             savedPath.Text = "";
             await RunAsync("Préparation du téléchargement…", async token => {
-                IProgress<string> messages = new Progress<string>(message => {
-                    if (running != null && running.Token == token && !token.IsCancellationRequested) status.Text = message;
-                });
+                Action<string, double?> report = (message, percent) => window.Dispatcher.BeginInvoke(new Action(() => {
+                    if (running != null && running.Token == token && !token.IsCancellationRequested)
+                        ShowFeedback(message, false, percent);
+                }));
                 await Task.Run(delegate {
-                    if (audio) saveAudio(selected, path, overwrite, token, messages.Report);
-                    else save(selected, resolution, path, overwrite, token, messages.Report);
+                    if (audio) saveAudio(selected, path, overwrite, token, report);
+                    else save(selected, resolution, path, overwrite, token, report);
                 }, token);
                 if (discarded) return;
                 savedPath.Text = path;
                 resultTitle.Text = audio ? "Audio enregistré" : "Vidéo enregistrée";
-                status.Text = "";
+                ShowFeedback("");
             });
             if (savedPath.Text.Length != 0 && !closed) { openButton.Focus(); openButton.BringIntoView(); }
         }
@@ -254,15 +304,16 @@ namespace AtelierPC
             {
                 running = operation;
                 discarded = false;
-                status.Text = message;
+                ShowFeedback(message);
                 Refresh();
                 try { await work(operation.Token); }
-                catch (OperationCanceledException) { if (!discarded) status.Text = "Opération annulée."; }
-                catch (Exception ex) { if (!discarded) status.Text = ex.Message; }
+                catch (OperationCanceledException) { if (!discarded) ShowFeedback("Opération annulée."); }
+                catch (Exception ex) { if (!discarded) ShowFeedback(ex.Message, true); }
                 finally
                 {
                     running = null;
                     saving = false;
+                    if (discarded) ShowFeedback("");
                     Refresh();
                     if (closeAfterOperation) ScheduleClose();
                 }
@@ -279,9 +330,9 @@ namespace AtelierPC
         {
             if (savedPath.Text.Length == 0) return;
             var directory = Path.GetDirectoryName(savedPath.Text);
-            if (!Directory.Exists(directory)) { status.Text = "Le dossier d’enregistrement n’est plus accessible."; return; }
+            if (!Directory.Exists(directory)) { ShowFeedback("Le dossier d’enregistrement n’est plus accessible.", true); return; }
             try { openFolder(directory); }
-            catch (Win32Exception) { status.Text = "Windows n’a pas pu ouvrir le dossier " + directory; }
+            catch (Win32Exception) { ShowFeedback("Windows n’a pas pu ouvrir le dossier " + directory, true); }
         }
     }
 }

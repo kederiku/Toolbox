@@ -1428,61 +1428,185 @@
             </Border>
           </StackPanel>
           <StackPanel x:Name="WatermarkView" Visibility="Collapsed">
-            <Border x:Name="WatermarkDrop" Style="{StaticResource Card}" AllowDrop="True" Padding="16,12" Margin="0,0,0,12">
-              <DockPanel LastChildFill="True">
-                <Button x:Name="WatermarkChoose" DockPanel.Dock="Left" Content="Choisir un fichier…" Style="{StaticResource Action}" Margin="0,0,14,0"/>
-                <TextBlock x:Name="WatermarkName" VerticalAlignment="Center" Text="Ou déposez ici un PDF, un document Word (.docx) ou une image." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
-              </DockPanel>
+            <StackPanel.Resources>
+              <StaticResourceExtension x:Key="MediaTint" ResourceKey="AccentSoftBrush"/>
+              <StaticResourceExtension x:Key="MediaHighlight" ResourceKey="AccentLineBrush"/>
+              <StaticResourceExtension x:Key="MediaOutline" ResourceKey="FieldLineBrush"/>
+              <StaticResourceExtension x:Key="MediaInk" ResourceKey="AccentBrush"/>
+              <DrawingBrush x:Key="WatermarkTransparency" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,20,20">
+                <DrawingBrush.Drawing><DrawingGroup>
+                  <GeometryDrawing Brush="{StaticResource SurfaceBrush}" Geometry="M0,0 H20 V20 H0 Z"/>
+                  <GeometryDrawing Brush="{StaticResource FieldLineBrush}" Geometry="M0,0 H10 V10 H0 Z M10,10 H20 V20 H10 Z"/>
+                </DrawingGroup></DrawingBrush.Drawing>
+              </DrawingBrush>
+              <Style x:Key="WatermarkChoice" TargetType="RadioButton">
+                <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+                  <Border x:Name="ChoiceFrame" Padding="9,7" CornerRadius="7" BorderThickness="1"
+                          BorderBrush="{StaticResource LineBrush}" Background="{StaticResource SurfaceBrush}">
+                    <DockPanel>
+                      <TextBlock x:Name="CheckMark" DockPanel.Dock="Right" Text="&#xE73E;" Style="{StaticResource Glyph}"
+                                 FontSize="12" Margin="4,0,0,0" Visibility="Hidden" Foreground="{StaticResource AccentBrush}"/>
+                      <ContentPresenter VerticalAlignment="Center"/>
+                    </DockPanel>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ChoiceFrame" Property="BorderBrush" Value="{StaticResource FieldLineBrush}"/></Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="ChoiceFrame" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                      <Setter TargetName="ChoiceFrame" Property="Background" Value="{StaticResource AccentSoftBrush}"/>
+                      <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ChoiceFrame" Property="Opacity" Value=".60"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+              </Style>
+            </StackPanel.Resources>
+            <Border x:Name="WatermarkFeedback" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,12" Visibility="Collapsed">
+              <StackPanel>
+                <DockPanel>
+                  <WrapPanel DockPanel.Dock="Right" Margin="8,0,0,0">
+                    <Button x:Name="WatermarkCancel" Content="Annuler" Style="{StaticResource Action}" Visibility="Collapsed"/>
+                    <Button x:Name="WatermarkFolder" Content="Ouvrir le dossier" Style="{StaticResource Action}" Visibility="Collapsed"/>
+                  </WrapPanel>
+                  <TextBlock x:Name="WatermarkStatus" VerticalAlignment="Center" TextWrapping="Wrap" Focusable="True" KeyboardNavigation.IsTabStop="False"/>
+                </DockPanel>
+                <ProgressBar x:Name="WatermarkProgress" Height="4" Margin="0,7,0,0" IsIndeterminate="True"
+                             AutomationProperties.Name="Opération en cours" Visibility="Collapsed" Foreground="{StaticResource AccentBrush}"/>
+              </StackPanel>
             </Border>
             <Grid x:Name="WatermarkWorkspace">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="5*"/><ColumnDefinition Width="6*"/></Grid.ColumnDefinitions>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="6*"/><ColumnDefinition Width="5*"/></Grid.ColumnDefinitions>
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-              <Border x:Name="WatermarkSettingsPane" Style="{StaticResource ConverterPane}" Margin="0,0,12,0">
-                <StackPanel x:Name="WatermarkSettings">
-                  <Label Content="Texte du filigrane" Target="{Binding ElementName=WatermarkText}" Style="{StaticResource ConverterLabel}"/>
-                  <TextBox x:Name="WatermarkText" AutomationProperties.Name="Texte du filigrane" Padding="8,6" FontSize="15" Margin="0,0,0,12"/>
-                  <Label Content="Disposition" Target="{Binding ElementName=WatermarkMode}" Style="{StaticResource ConverterLabel}"/>
-                  <ComboBox x:Name="WatermarkMode" SelectedIndex="0" AutomationProperties.Name="Disposition" Margin="0,0,0,12">
-                    <ComboBoxItem Content="Texte unique"/><ComboBoxItem Content="Texte répété"/>
-                  </ComboBox>
-                  <StackPanel x:Name="WatermarkPositionRow">
-                    <Label Content="Position" Target="{Binding ElementName=WatermarkPosition}" Style="{StaticResource ConverterLabel}"/>
-                    <ComboBox x:Name="WatermarkPosition" SelectedIndex="0" AutomationProperties.Name="Position" Margin="0,0,0,12">
-                      <ComboBoxItem Content="Centre, en diagonale"/><ComboBoxItem Content="En haut à gauche"/><ComboBoxItem Content="En haut à droite"/>
-                      <ComboBoxItem Content="En bas à gauche"/><ComboBoxItem Content="En bas à droite"/>
-                    </ComboBox>
-                  </StackPanel>
-                  <Label x:Name="WatermarkSizeLabel" Target="{Binding ElementName=WatermarkSize}" Style="{StaticResource ConverterLabel}"/>
-                  <Slider x:Name="WatermarkSize" AutomationProperties.Name="Taille du texte" Minimum="1" Maximum="100" Value="50" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,0,0,12"/>
-                  <Label x:Name="WatermarkOpacityLabel" Target="{Binding ElementName=WatermarkOpacity}" Style="{StaticResource ConverterLabel}"/>
-                  <Slider x:Name="WatermarkOpacity" AutomationProperties.Name="Opacité" Minimum="1" Maximum="100" Value="45" TickFrequency="1" IsSnapToTickEnabled="True"/>
-                </StackPanel>
-              </Border>
-              <Border x:Name="WatermarkPreviewPane" Grid.Column="1" Style="{StaticResource ConverterPane}">
+              <Border x:Name="WatermarkPreviewPane" Style="{StaticResource ConverterPane}" Margin="0,0,14,0">
                 <Grid>
-                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                  <TextBlock x:Name="WatermarkCaption" Text="Aperçu" Style="{StaticResource ConverterHeading}"/>
-                  <Border Grid.Row="1" Background="{StaticResource CanvasBrush}" CornerRadius="6" Padding="8" MinHeight="160">
-                    <Grid>
-                      <TextBlock x:Name="WatermarkPlaceholder" Text="Choisissez un fichier pour afficher l’aperçu." TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
-                      <Viewbox x:Name="WatermarkSheet" Visibility="Collapsed" MaxHeight="310" Stretch="Uniform">
-                        <Grid x:Name="WatermarkPaper" Background="White" ClipToBounds="True">
-                          <Image x:Name="WatermarkBackground" Stretch="Fill"/>
-                          <Image x:Name="WatermarkOverlay" Stretch="Fill"/>
+                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                  <DockPanel Margin="0,0,0,12">
+                    <Button x:Name="WatermarkEnlarge" DockPanel.Dock="Right" Style="{StaticResource Action}" Content="Agrandir"
+                            Padding="10,4" AutomationProperties.Name="Agrandir l’aperçu" Visibility="Collapsed"/>
+                    <TextBlock x:Name="WatermarkPreviewHeading" Text="Fichier source" Style="{StaticResource ConverterHeading}" Margin="0" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <Border x:Name="WatermarkDrop" Grid.Row="1" Style="{StaticResource ConverterDrop}">
+                    <Grid x:Name="WatermarkStage" MinHeight="274">
+                      <StackPanel x:Name="WatermarkPlaceholder" Margin="12,14" VerticalAlignment="Center">
+                        <Grid x:Name="WatermarkArtwork" Style="{StaticResource ConverterArtArea}">
+                          <ContentControl Style="{StaticResource ConverterArtwork}">
+                            <TextBlock Text="&#xE8D2;" Style="{StaticResource Glyph}" FontSize="22" Foreground="{StaticResource SurfaceBrush}"/>
+                          </ContentControl>
                         </Grid>
-                      </Viewbox>
+                        <TextBlock Text="Déposez un fichier ici" TextAlignment="Center" TextWrapping="Wrap" FontSize="18" FontWeight="SemiBold" Margin="0,7,0,0"/>
+                        <TextBlock Text="PDF, document Word (.docx) ou image" Style="{StaticResource ConverterMessage}" TextAlignment="Center" Margin="0,3,0,0"/>
+                        <Button x:Name="WatermarkChoose" Content="Choisir un fichier…" Style="{StaticResource PrimaryAction}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                      </StackPanel>
+                      <Border x:Name="WatermarkCanvas" Background="{StaticResource CanvasBrush}" CornerRadius="8" Padding="12" Visibility="Collapsed">
+                        <Viewbox x:Name="WatermarkSheet" MaxHeight="420" Stretch="Uniform">
+                          <Grid x:Name="WatermarkPaper" Background="White" ClipToBounds="True">
+                            <Image x:Name="WatermarkBackground" Stretch="Fill"/><Image x:Name="WatermarkOverlay" Stretch="Fill"/>
+                          </Grid>
+                        </Viewbox>
+                      </Border>
+                      <Rectangle>
+                        <Rectangle.Style><Style TargetType="Rectangle" BasedOn="{StaticResource ConverterOutline}">
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Visibility, ElementName=WatermarkCanvas}" Value="Visible"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            <DataTrigger Binding="{Binding Tag, ElementName=WatermarkDrop}" Value="Drag"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                          </Style.Triggers>
+                        </Style></Rectangle.Style>
+                      </Rectangle>
                     </Grid>
                   </Border>
+                  <StackPanel x:Name="WatermarkFileInfo" Grid.Row="2" Margin="0,12,0,0" Visibility="Collapsed">
+                    <DockPanel>
+                      <Button x:Name="WatermarkReplace" DockPanel.Dock="Right" Content="Remplacer…" Style="{StaticResource Action}" Padding="10,5"
+                              Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Remplacer le fichier source" Visibility="Collapsed"/>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="WatermarkName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="WatermarkCaption" Style="{StaticResource ConverterMessage}" Margin="0,2,0,0"/>
+                      </StackPanel>
+                    </DockPanel>
+                    <TextBlock x:Name="WatermarkNotice" Style="{StaticResource ConverterMessage}"/>
+                  </StackPanel>
                 </Grid>
               </Border>
+              <Border x:Name="WatermarkSettingsPane" Grid.Column="1" Style="{StaticResource ConverterPane}">
+                <StackPanel>
+                  <TextBlock Text="Réglages du filigrane" Style="{StaticResource ConverterHeading}"/>
+                  <StackPanel x:Name="WatermarkSettings">
+                    <Label Content="_Texte du filigrane" Target="{Binding ElementName=WatermarkText}" Style="{StaticResource ConverterLabel}"/>
+                    <Grid Margin="0,0,0,12">
+                      <TextBox x:Name="WatermarkText" AutomationProperties.Name="Texte du filigrane" Padding="9,7" FontSize="15"/>
+                      <TextBlock Text="Ex. Confidentiel" IsHitTestVisible="False" Margin="11,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}">
+                        <TextBlock.Style><Style TargetType="TextBlock">
+                          <Setter Property="Visibility" Value="Collapsed"/>
+                          <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=WatermarkText}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                        </Style></TextBlock.Style>
+                      </TextBlock>
+                    </Grid>
+                    <Label Content="Teinte du filigrane" Target="{Binding ElementName=WatermarkDark}" Style="{StaticResource ConverterLabel}"/>
+                    <UniformGrid Columns="2" Margin="0,0,0,12">
+                      <RadioButton x:Name="WatermarkDark" GroupName="WatermarkTone" IsChecked="True" Style="{StaticResource WatermarkChoice}" Margin="0,0,3,0"
+                                   AutomationProperties.Name="Foncé, pour fond clair">
+                        <DockPanel>
+                          <Border DockPanel.Dock="Left" Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center" CornerRadius="8" Background="#5C5C5C"/>
+                          <StackPanel><TextBlock Text="Foncé" FontWeight="SemiBold"/><TextBlock Text="Fond clair" FontSize="12" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+                        </DockPanel>
+                      </RadioButton>
+                      <RadioButton x:Name="WatermarkLight" GroupName="WatermarkTone" Style="{StaticResource WatermarkChoice}" Margin="3,0,0,0"
+                                   AutomationProperties.Name="Clair, pour fond foncé">
+                        <DockPanel>
+                          <Border DockPanel.Dock="Left" Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center" CornerRadius="8" Background="White"
+                                  BorderThickness="1" BorderBrush="{StaticResource FieldLineBrush}"/>
+                          <StackPanel><TextBlock Text="Clair" FontWeight="SemiBold"/><TextBlock Text="Fond foncé" FontSize="12" Foreground="{StaticResource MutedBrush}"/></StackPanel>
+                        </DockPanel>
+                      </RadioButton>
+                    </UniformGrid>
+                    <Label Content="Disposition" Target="{Binding ElementName=WatermarkSingle}" Style="{StaticResource ConverterLabel}"/>
+                    <UniformGrid Columns="2" Margin="0,0,0,12">
+                      <RadioButton x:Name="WatermarkSingle" GroupName="WatermarkLayout" IsChecked="True" Style="{StaticResource WatermarkChoice}" Margin="0,0,3,0" Content="Texte unique"/>
+                      <RadioButton x:Name="WatermarkRepeat" GroupName="WatermarkLayout" Style="{StaticResource WatermarkChoice}" Margin="3,0,0,0" Content="Texte répété"/>
+                    </UniformGrid>
+                    <StackPanel x:Name="WatermarkPositionRow" Margin="0,0,0,12">
+                      <Label Content="_Position" Target="{Binding ElementName=WatermarkPosition}" Style="{StaticResource ConverterLabel}"/>
+                      <ComboBox x:Name="WatermarkPosition" SelectedIndex="0" AutomationProperties.Name="Position">
+                        <ComboBoxItem Content="Centre, en diagonale"/><ComboBoxItem Content="En haut à gauche"/><ComboBoxItem Content="En haut à droite"/>
+                        <ComboBoxItem Content="En bas à gauche"/><ComboBoxItem Content="En bas à droite"/>
+                      </ComboBox>
+                    </StackPanel>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                      <StackPanel><Label x:Name="WatermarkSizeLabel" Target="{Binding ElementName=WatermarkSize}" Style="{StaticResource ConverterLabel}"/>
+                        <Slider x:Name="WatermarkSize" AutomationProperties.Name="Taille du texte" Minimum="1" Maximum="100" Value="50"
+                                TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2"><Label x:Name="WatermarkOpacityLabel" Target="{Binding ElementName=WatermarkOpacity}" Style="{StaticResource ConverterLabel}"/>
+                        <Slider x:Name="WatermarkOpacity" AutomationProperties.Name="Opacité" Minimum="1" Maximum="100" Value="45"
+                                TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"/>
+                      </StackPanel>
+                    </Grid>
+                  </StackPanel>
+                  <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,12,0,0">
+                    <StackPanel>
+                      <TextBlock x:Name="WatermarkSaveHint" Style="{StaticResource ConverterMessage}" Margin="0,0,0,8"/>
+                      <WrapPanel>
+                        <Button x:Name="WatermarkSave" Content="Enregistrer une copie…" Style="{StaticResource PrimaryAction}" IsEnabled="False" Margin="0,0,6,2"/>
+                        <Button x:Name="WatermarkCompactEnlarge" Content="Voir l’aperçu" IsEnabled="{Binding IsEnabled, ElementName=WatermarkEnlarge}" Margin="0,0,0,2">
+                          <Button.Style><Style TargetType="Button" BasedOn="{StaticResource Action}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers><MultiDataTrigger>
+                              <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding (Grid.Row), ElementName=WatermarkSettingsPane}" Value="1"/>
+                                <Condition Binding="{Binding Visibility, ElementName=WatermarkEnlarge}" Value="Visible"/>
+                              </MultiDataTrigger.Conditions>
+                              <Setter Property="Visibility" Value="Visible"/>
+                            </MultiDataTrigger></Style.Triggers>
+                          </Style></Button.Style>
+                        </Button>
+                      </WrapPanel>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </Border>
             </Grid>
-            <TextBlock x:Name="WatermarkNotice" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="2,10,2,0"/>
-            <WrapPanel Margin="0,10,0,0">
-              <Button x:Name="WatermarkSave" Content="Enregistrer une copie…" Style="{StaticResource PrimaryAction}" IsEnabled="False" Margin="0,0,8,4"/>
-              <Button x:Name="WatermarkCancel" Content="Annuler" Style="{StaticResource Action}" Visibility="Collapsed" Margin="0,0,8,4"/>
-              <Button x:Name="WatermarkFolder" Content="Ouvrir le dossier" Style="{StaticResource Action}" Visibility="Collapsed" Margin="0,0,0,4"/>
-            </WrapPanel>
-            <TextBlock x:Name="WatermarkStatus" TextWrapping="Wrap" Margin="2,4,2,0"/>
           </StackPanel>
           <StackPanel x:Name="MetadataView" Visibility="Collapsed">
             <StackPanel.Resources>
@@ -1649,39 +1773,129 @@
             </Border>
           </StackPanel>
           <StackPanel x:Name="YoutubeView" Visibility="Collapsed">
-            <Border Style="{StaticResource ConverterPane}">
-              <StackPanel>
-                <Label Content="_Lien ou identifiant YouTube" Target="{Binding ElementName=YoutubeInput}" Style="{StaticResource ConverterLabel}"/>
-                <TextBox x:Name="YoutubeInput" AutomationProperties.Name="Lien ou identifiant YouTube"/>
-                <WrapPanel Margin="0,12,0,0" AutomationProperties.Name="Contenu à télécharger">
-                  <RadioButton x:Name="YoutubeVideoMode" Content="Vidéo avec son (MP4)" GroupName="YoutubeMode" IsChecked="True" Margin="0,3,18,3"/>
-                  <RadioButton x:Name="YoutubeAudioMode" Content="Audio seul (MP3)" GroupName="YoutubeMode" Margin="0,3,0,3"/>
-                </WrapPanel>
-                <TextBlock x:Name="YoutubeModeHint" Style="{StaticResource ConverterMessage}"/>
-                <Button x:Name="YoutubeInspect" Content="Analyser le lien" Style="{StaticResource PrimaryAction}"
-                        HorizontalAlignment="Left" Margin="0,12,0,0" IsEnabled="False"/>
-                <StackPanel x:Name="YoutubeChoices" Visibility="Collapsed" Margin="0,20,0,0">
-                  <Separator Margin="0,0,0,16"/>
-                  <TextBlock x:Name="YoutubeTitle" Style="{StaticResource ConverterHeading}" Margin="0,0,0,12"/>
-                  <StackPanel x:Name="YoutubeResolutionFields">
-                    <Label Content="Choisissez une _résolution" Target="{Binding ElementName=YoutubeResolution}" Style="{StaticResource ConverterLabel}"/>
-                    <ComboBox x:Name="YoutubeResolution" AutomationProperties.Name="Résolution" HorizontalAlignment="Left" MinWidth="180"/>
-                  </StackPanel>
-                  <Button x:Name="YoutubeSave" Content="Télécharger…" Style="{StaticResource PrimaryAction}"
+            <StackPanel.Resources>
+              <Style x:Key="YoutubeFormatChoice" TargetType="RadioButton">
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/><Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="AutomationProperties.HelpText" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+                  <Border x:Name="Frame" Padding="10,8" CornerRadius="8" BorderThickness="1"
+                          BorderBrush="{StaticResource LineBrush}" Background="{StaticResource SurfaceBrush}">
+                    <DockPanel>
+                      <TextBlock x:Name="Mark" Text="&#xE73E;" Style="{StaticResource Glyph}" DockPanel.Dock="Right"
+                                 FontSize="12" Margin="4,0,0,0" Foreground="{StaticResource AccentBrush}" Visibility="Hidden"/>
+                      <StackPanel>
+                        <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                        <TextBlock Text="{TemplateBinding Tag}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource FieldLineBrush}"/></Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="Frame" Property="Background" Value="{StaticResource AccentSoftBrush}"/>
+                      <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                      <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Frame" Property="Opacity" Value=".65"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+              </Style>
+            </StackPanel.Resources>
+            <Grid x:Name="YoutubeWorkspace">
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <Border x:Name="YoutubeSourcePane" Style="{StaticResource ConverterPane}" Margin="0,0,14,0">
+                <StackPanel>
+                  <TextBlock Text="Vidéo source" Style="{StaticResource ConverterHeading}"/>
+                  <Label Content="_Lien ou identifiant YouTube" Target="{Binding ElementName=YoutubeInput}" Style="{StaticResource ConverterLabel}"/>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Grid>
+                      <TextBox x:Name="YoutubeInput" AutomationProperties.Name="Lien ou identifiant YouTube"/>
+                      <TextBlock Text="https://youtu.be/…" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                 TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedBrush}">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
+                          <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=YoutubeInput}" Value="">
+                            <Setter Property="Visibility" Value="Visible"/>
+                          </DataTrigger></Style.Triggers>
+                        </Style></TextBlock.Style>
+                      </TextBlock>
+                    </Grid>
+                    <Button x:Name="YoutubePaste" Grid.Column="1" Content="Coller" Style="{StaticResource Action}" Margin="6,0,0,0"
+                            AutomationProperties.Name="Coller le lien depuis le presse-papiers"/>
+                  </Grid>
+                  <Button x:Name="YoutubeInspect" Content="Analyser le lien" Style="{StaticResource PrimaryAction}"
                           HorizontalAlignment="Left" Margin="0,12,0,0" IsEnabled="False"/>
+                  <Border x:Name="YoutubePreview" Background="{StaticResource CanvasBrush}" CornerRadius="8" Padding="12" Margin="0,15,0,0" Visibility="Collapsed">
+                    <DockPanel>
+                      <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="8" Margin="0,0,10,0" VerticalAlignment="Top"
+                              Background="{StaticResource AccentSoftBrush}">
+                        <TextBlock Text="&#xE768;" Style="{StaticResource Glyph}" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource AccentBrush}"/>
+                      </Border>
+                      <StackPanel>
+                        <TextBlock x:Name="YoutubeTitle" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="YoutubeSourceDetail" Style="{StaticResource ConverterMessage}" Margin="0,3,0,0"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
                 </StackPanel>
-                <TextBlock x:Name="YoutubeStatus" Style="{StaticResource ConverterMessage}" Foreground="{StaticResource TextBrush}"/>
-                <ProgressBar x:Name="YoutubeProgress" Height="5" Margin="0,8,0,0" Foreground="{StaticResource AccentBrush}"
-                             Visibility="Collapsed" AutomationProperties.Name="Progression de l’opération YouTube"/>
-                <Button x:Name="YoutubeCancel" Content="Annuler" Style="{StaticResource Action}"
-                        Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+              </Border>
+              <Border x:Name="YoutubeFormatPane" Grid.Column="1" Style="{StaticResource ConverterPane}">
+                <StackPanel>
+                  <TextBlock Text="Format de sortie" Style="{StaticResource ConverterHeading}"/>
+                  <UniformGrid Columns="2" AutomationProperties.Name="Format de sortie">
+                    <RadioButton x:Name="YoutubeVideoMode" GroupName="YoutubeMode" IsChecked="True" Content="Vidéo MP4" Tag="Image et son"
+                                 Style="{StaticResource YoutubeFormatChoice}" Margin="0,0,3,0"/>
+                    <RadioButton x:Name="YoutubeAudioMode" GroupName="YoutubeMode" Content="Audio MP3" Tag="Son uniquement"
+                                 Style="{StaticResource YoutubeFormatChoice}" Margin="3,0,0,0"/>
+                  </UniformGrid>
+                  <TextBlock x:Name="YoutubeModeHint" Style="{StaticResource ConverterMessage}"/>
+                  <StackPanel x:Name="YoutubeChoices" Visibility="Collapsed" Margin="0,13,0,0">
+                    <StackPanel x:Name="YoutubeResolutionFields" Margin="0,0,0,12">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="Meilleure disponible" VerticalAlignment="Center" Margin="6,0,0,5"
+                                   Foreground="{StaticResource MutedBrush}" FontSize="12">
+                          <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=YoutubeResolution}" Value="0">
+                              <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger></Style.Triggers>
+                          </Style></TextBlock.Style>
+                        </TextBlock>
+                        <Label Content="_Résolution" Target="{Binding ElementName=YoutubeResolution}" Style="{StaticResource ConverterLabel}"/>
+                      </DockPanel>
+                      <ComboBox x:Name="YoutubeResolution" AutomationProperties.Name="Résolution du MP4" MinHeight="32"/>
+                    </StackPanel>
+                    <Button x:Name="YoutubeSave" Style="{StaticResource PrimaryAction}" HorizontalAlignment="Left" IsEnabled="False"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </Grid>
+            <Border x:Name="YoutubeFeedback" Padding="14,12" Margin="0,12,0,0" Visibility="Collapsed">
+              <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Card}">
+                <Style.Triggers><Trigger Property="Tag" Value="Attention">
+                  <Setter Property="Background" Value="{StaticResource WarningSoftBrush}"/>
+                  <Setter Property="BorderBrush" Value="{StaticResource WarningLineBrush}"/>
+                  <Setter Property="TextElement.Foreground" Value="{StaticResource WarningBrush}"/>
+                </Trigger></Style.Triggers>
+              </Style></Border.Style>
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="YoutubeCancel" DockPanel.Dock="Right" Content="Annuler" Style="{StaticResource Action}" Margin="10,0,0,0" Visibility="Collapsed"/>
+                  <TextBlock x:Name="YoutubePercent" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="6,0,0,0"/>
+                  <TextBlock x:Name="YoutubeStatus" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                </DockPanel>
+                <ProgressBar x:Name="YoutubeProgress" Height="5" Margin="0,9,0,0" Foreground="{StaticResource AccentBrush}"
+                             Visibility="Collapsed" AutomationProperties.Name="Progression de l’étape en cours"/>
               </StackPanel>
             </Border>
             <Border x:Name="YoutubeResult" Style="{StaticResource ConversionResult}" Tag="Complet" Margin="0,12,0,0" Visibility="Collapsed">
               <StackPanel>
-                <TextBlock x:Name="YoutubeResultTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Left" Text="&#xE930;" Style="{StaticResource Glyph}" Margin="0,0,8,0" Foreground="{StaticResource SuccessBrush}"/>
+                  <TextBlock x:Name="YoutubeResultTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                </DockPanel>
                 <TextBlock x:Name="YoutubeSavedPath" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                <Button x:Name="YoutubeOpenFolder" Content="Ouvrir le dossier" Style="{StaticResource Action}"
+                <Button x:Name="YoutubeOpenFolder" Content="Ouvrir le dossier" Style="{StaticResource PrimaryAction}"
                         HorizontalAlignment="Left" Margin="0,10,0,0"/>
               </StackPanel>
             </Border>
@@ -2050,6 +2264,41 @@
           </StackPanel>
           <StackPanel x:Name="HelpPage" Visibility="Collapsed"/>
           <StackPanel x:Name="SettingsView" Visibility="Collapsed">
+            <Border x:Name="SettingsUpdateCard" Style="{StaticResource Card}" Margin="0,0,0,22">
+              <StackPanel>
+                <DockPanel>
+                  <Border DockPanel.Dock="Left" Width="42" Height="42" Margin="0,0,12,0" CornerRadius="10"
+                          Background="{StaticResource AccentSoftBrush}" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE895;" Style="{StaticResource Glyph}" FontSize="20" HorizontalAlignment="Center" Foreground="{StaticResource AccentBrush}"/>
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Mises à jour" Style="{StaticResource ConverterHeading}" Margin="0"/>
+                    <TextBlock x:Name="SettingsInstalledVersion" Foreground="{StaticResource MutedBrush}" FontSize="13" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </DockPanel>
+                <Border Height="1" Margin="0,15" Background="{StaticResource LineBrush}"/>
+                <Grid x:Name="SettingsUpdateBody">
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                  <StackPanel x:Name="SettingsUpdateSummary" VerticalAlignment="Center">
+                    <TextBlock x:Name="SettingsUpdateStatus" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="SettingsUpdateDetail" Style="{StaticResource ConverterMessage}" Margin="0,4,0,0"
+                               Text="{Binding Text, ElementName=UpdateMessage}"/>
+                    <TextBlock x:Name="SettingsUpdateTime" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                    <ProgressBar x:Name="SettingsUpdateProgress" Height="6" Margin="0,9,0,0" Maximum="100" Foreground="{StaticResource AccentBrush}"
+                                 Value="{Binding Value, ElementName=UpdateProgress, Mode=OneWay}" Visibility="{Binding Visibility, ElementName=UpdateProgress}"
+                                 AutomationProperties.Name="Progression du téléchargement"/>
+                  </StackPanel>
+                  <WrapPanel x:Name="SettingsUpdateActions" Grid.Column="1" VerticalAlignment="Center">
+                    <Button x:Name="SettingsUpdatePrimary" Style="{StaticResource PrimaryAction}" Margin="0,0,6,4"/>
+                    <Button x:Name="SettingsUpdateSecondary" Style="{StaticResource Action}" Margin="0,0,0,4" Visibility="Collapsed"/>
+                  </WrapPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="Personnalisation des outils" Style="{StaticResource ConverterHeading}" Margin="0,0,0,3"/>
+            <TextBlock Text="Choisissez les outils du menu latéral et les favoris qui apparaissent en premier dans le catalogue."
+                       TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,12"/>
             <TextBlock x:Name="SettingsNotice" Visibility="Collapsed" TextWrapping="Wrap"
                        Foreground="{DynamicResource WarningBrush}" Margin="0,0,0,12"/>
           </StackPanel>

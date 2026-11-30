@@ -16,7 +16,9 @@ namespace AtelierPC
         {
             var view = Get<StackPanel>("SettingsView");
             var page = new NavigationPage("SettingsNav", view, "Paramètres", "\uE713",
-                "Choisissez les outils du menu latéral. Les favoris apparaissent en premier sur la page d’accueil.");
+                "Gérez les mises à jour de Toolbox et personnalisez l’accès à vos outils.") {
+                PrimaryAction = Get<Button>("SettingsUpdatePrimary")
+            };
             foreach (var family in tools.GroupBy(CatalogFamily))
             {
                 var rows = new StackPanel();
@@ -31,7 +33,6 @@ namespace AtelierPC
                     var menu = PreferenceBox(tool, ToolPreference.HiddenFromMenu, tools);
                     AddSettingsColumn(row, menu, 1);
                     AddSettingsColumn(row, PreferenceBox(tool, ToolPreference.Favorite, tools), 2);
-                    if (page.PrimaryAction == null) page.PrimaryAction = menu;
                     rows.Children.Add(new Border { BorderBrush = Ink("LineBrush"), BorderThickness = new Thickness(0, 1, 0, 0),
                         Padding = new Thickness(0, 3, 0, 3), Child = row });
                 }

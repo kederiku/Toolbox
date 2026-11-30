@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -23,7 +24,7 @@ namespace AtelierPC
         }
 
         internal static void Save(YoutubeVideo video, YoutubeResolution resolution, string destination, bool overwrite,
-            CancellationToken token, Action<string> progress)
+            CancellationToken token, Action<string, double?> progress)
         {
             token.ThrowIfCancellationRequested();
             if (video == null || resolution == null || !video.Resolutions.Contains(resolution))
@@ -32,7 +33,7 @@ namespace AtelierPC
         }
 
         internal static void SaveAudio(YoutubeVideo video, string destination, bool overwrite,
-            CancellationToken token, Action<string> progress)
+            CancellationToken token, Action<string, double?> progress)
         {
             token.ThrowIfCancellationRequested();
             if (video == null || string.IsNullOrEmpty(video.AudioSelector))
@@ -41,7 +42,7 @@ namespace AtelierPC
         }
 
         static void SaveMedia(YoutubeVideo video, YoutubeResolution resolution, string destination, bool overwrite,
-            CancellationToken token, Action<string> progress)
+            CancellationToken token, Action<string, double?> progress)
         {
             bool audioOnly = resolution == null;
             string extension = audioOnly ? ".mp3" : ".mp4";
@@ -56,7 +57,7 @@ namespace AtelierPC
                 using (var engine = new VideoEngine(token))
                 {
                     var ids = audioOnly ? new[] { video.AudioSelector } : resolution.Selector.Split('+');
-                    if (progress != null) progress("Préparation du téléchargement…");
+                    if (progress != null) progress("Préparation du téléchargement…", null);
                     DownloadTracks(engine, video, ids, audioOnly, staging, token, progress);
                     token.ThrowIfCancellationRequested();
                     string first = Path.Combine(staging, "piece-" + ids[0] + ".media");
@@ -64,7 +65,7 @@ namespace AtelierPC
                     if (audioOnly) WriteMp3(engine, first, output, token, progress);
                     else
                     {
-                        if (progress != null) progress("Enregistrement du MP4…");
+                        if (progress != null) progress("Enregistrement du MP4…", null);
                         string audio = ids.Length == 2 ? Path.Combine(staging, "piece-" + ids[1] + ".media") : first;
                         Mux(engine, first, audio, resolution, output, token);
                     }
@@ -77,7 +78,7 @@ namespace AtelierPC
         }
 
         static void DownloadTracks(VideoEngine engine, YoutubeVideo video, string[] ids, bool audioOnly, string staging,
-            CancellationToken token, Action<string> progress)
+            CancellationToken token, Action<string, double?> progress)
         {
             string info = Path.Combine(engine.WorkingDirectory, "video.info.json");
             File.WriteAllText(info, video.DownloadInfo, new UTF8Encoding(false));
@@ -91,19 +92,23 @@ namespace AtelierPC
                     var parts = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
                     if (parts.Length != 3) return;
                     bool sound = audioOnly || (ids.Length == 2 && parts[1] == ids[1]);
-                    progress((sound ? "Téléchargement du son… " : "Téléchargement de la vidéo… ") + parts[2]);
+                    double percent;
+                    bool measured = double.TryParse(parts[2].TrimEnd('%'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out percent)
+                        && parts[2].EndsWith("%", StringComparison.Ordinal)
+                        && percent >= 0 && percent <= 100;
+                    progress(sound ? "Téléchargement du son…" : "Téléchargement de la vidéo…", measured ? (double?)percent : null);
                 });
         }
 
-        static void WriteMp3(VideoEngine engine, string source, string output, CancellationToken token, Action<string> progress)
+        static void WriteMp3(VideoEngine engine, string source, string output, CancellationToken token, Action<string, double?> progress)
         {
             if (!File.Exists(source)) throw new InvalidDataException("La piste audio n’est plus disponible. Relancez la recherche.");
-            if (progress != null) progress("Enregistrement du MP3…");
+            if (progress != null) progress("Enregistrement du MP3…", null);
             using (var audio = AudioConversion.OpenWithEngine(source, token, engine))
             {
                 var mp3 = AudioOutput.Formats.Single(format => format.Code == "MP3");
                 audio.Save(output, mp3, audio.DefaultTrack, ConversionQuality.Balanced, false, token, value => {
-                    if (progress != null) progress("Enregistrement du MP3… " + value.ToString("0") + " %");
+                    if (progress != null) progress("Enregistrement du MP3…", value);
                 });
             }
             using (var result = AudioConversion.OpenWithEngine(output, token, engine))

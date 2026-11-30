@@ -63,7 +63,12 @@ namespace AtelierPC
             InitializeCatalogSearch(tools, catalogPage);
             BuildGuide((StackPanel)help.View);
             Get<Button>("CatalogGuided").Click += async delegate { await OpenPageAsync(guided); };
-            Get<Button>("CatalogChooseFavorites").Click += async delegate { await OpenPageAsync(settings); };
+            Get<Button>("CatalogChooseFavorites").Click += async delegate {
+                await OpenPageAsync(settings);
+                var favorite = Get<CheckBox>("Favorite" + tools[0].NavName);
+                favorite.Focus();
+                favorite.BringIntoView();
+            };
             Get<Button>("CrumbHome").Click += async delegate { await OpenPageAsync(catalogPage); };
             Get<Button>("BackNav").Click += async delegate { await GoBackAsync(); };
             Get<Button>("SearchNav").Click += async delegate { await SearchAsync(); };

@@ -14,15 +14,18 @@ using DrawingFormat = System.Drawing.Imaging.PixelFormat;
 namespace AtelierPC
 {
     internal enum WatermarkPosition { Center, TopLeft, TopRight, BottomLeft, BottomRight }
+    internal enum WatermarkTone { Dark, Light }
 
     internal sealed class WatermarkOptions
     {
         internal readonly string Text;
         internal readonly bool Repeated;
         internal readonly WatermarkPosition Position;
+        internal readonly WatermarkTone Tone;
         internal readonly double Size, Opacity;
 
-        internal WatermarkOptions(string text, bool repeated, WatermarkPosition position, double size, double opacity)
+        internal WatermarkOptions(string text, bool repeated, WatermarkPosition position, double size, double opacity,
+            WatermarkTone tone = WatermarkTone.Dark)
         {
             if (String.IsNullOrWhiteSpace(text)) throw new ArgumentException("Saisissez le texte du filigrane.");
             if (!(size >= 0 && size <= 1 && opacity >= 0 && opacity <= 1))
@@ -32,6 +35,7 @@ namespace AtelierPC
             Position = position;
             Size = size;
             Opacity = opacity;
+            Tone = tone;
         }
     }
 
@@ -43,9 +47,10 @@ namespace AtelierPC
             var bitmap = new Bitmap(width, height, DrawingFormat.Format32bppPArgb);
             try
             {
+                var ink = options.Tone == WatermarkTone.Light ? DrawingColor.White : DrawingColor.FromArgb(92, 92, 92);
                 using (var canvas = Graphics.FromImage(bitmap))
                 using (var font = new Font("Segoe UI", 100, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var brush = new DrawingBrush(DrawingColor.FromArgb((int)Math.Round(options.Opacity * 255), 92, 92, 92)))
+                using (var brush = new DrawingBrush(DrawingColor.FromArgb((int)Math.Round(options.Opacity * 255), ink)))
                 using (var format = (StringFormat)StringFormat.GenericTypographic.Clone())
                 {
                     canvas.PageUnit = GraphicsUnit.Pixel;

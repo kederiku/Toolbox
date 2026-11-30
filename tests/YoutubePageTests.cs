@@ -2,7 +2,9 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace AtelierPC
@@ -39,7 +41,7 @@ namespace AtelierPC
                     },
                     (item, choice, path, overwrite, token, report) => {
                         if (window.Dispatcher.CheckAccess()) throw new Exception("Téléchargement sur le fil WPF");
-                        report("Assemblage du MP4");
+                        report("Assemblage du MP4", null);
                         if (slowSave) { token.WaitHandle.WaitOne(5000); token.ThrowIfCancellationRequested(); }
                         if (failSave) throw new IOException("Résolution indisponible");
                         if (appearDuringSave) File.WriteAllText(path, "créé pendant le transfert");
@@ -48,7 +50,7 @@ namespace AtelierPC
                     },
                     (item, path, overwrite, token, report) => {
                         if (window.Dispatcher.CheckAccess()) throw new Exception("Téléchargement audio sur le fil WPF");
-                        report("Encodage MP3");
+                        report("Encodage MP3", 42.5);
                         if (slowSave) { token.WaitHandle.WaitOne(5000); token.ThrowIfCancellationRequested(); }
                         if (File.Exists(path) && !overwrite) throw new IOException("Remplacement non confirmé");
                         File.WriteAllText(path, item.Title + " en MP3");
@@ -62,7 +64,7 @@ namespace AtelierPC
                         return true;
                     },
                     path => { confirmed = path; return replace; },
-                    path => opened = path);
+                    path => opened = path, () => "  https://youtu.be/" + YoutubeFixtureId + "  ");
 
                 ((FrameworkElement)window.FindName("YoutubeView")).Visibility = Visibility.Visible;
                 ShowNavigationWindow(window);
@@ -83,6 +85,14 @@ namespace AtelierPC
                 var hint = (TextBlock)window.FindName("YoutubeModeHint");
                 var resultTitle = (TextBlock)window.FindName("YoutubeResultTitle");
                 Check(!read.IsEnabled && !save.IsEnabled, "La page attend la saisie d’un identifiant ou d’un lien");
+                var paste = (Button)window.FindName("YoutubePaste");
+                ClickVisible(paste);
+                Check(input.Text == "https://youtu.be/" + YoutubeFixtureId && read.IsEnabled && !save.IsVisible,
+                    "Coller remplit le lien et laisse l’utilisateur lancer l’analyse");
+                input.Focus();
+                var next = new TraversalRequest(FocusNavigationDirection.Next);
+                Check(input.MoveFocus(next) && paste.IsFocused && paste.MoveFocus(next) && read.IsFocused,
+                    "La tabulation suit l’ordre du lien, du collage et de l’analyse");
                 audioMode.IsChecked = true;
                 Check(hint.IsVisible && hint.Text.Contains("audio") && !save.IsEnabled,
                     "Le mode audio indique la prochaine étape avant l’analyse");
@@ -98,8 +108,11 @@ namespace AtelierPC
                 input.Text = YoutubeFixtureId;
                 ClickVisible(read);
                 WaitForVideoPage(window, () => read.IsEnabled);
-                Check(title.Text == "Essai vidéo" && options.Items.Count == 2 && !save.IsEnabled,
-                    "Le titre et les résolutions de la vidéo sont présentés avant le choix");
+                Check(title.Text == "Essai vidéo" && options.Items.Count == 2 && save.IsEnabled
+                    && ((YoutubeResolution)options.SelectedItem).Height == 720,
+                    "La meilleure résolution disponible est présélectionnée et le MP4 est prêt à télécharger");
+                Check(((string)save.Content).Contains("MP4") && ((TextBlock)window.FindName("YoutubeSourceDetail")).Text.Contains("2 résolutions"),
+                    "Le résumé de la vidéo et l’action identifient les choix proposés");
                 options.SelectedIndex = 1;
                 ClickVisible(save);
                 Check(suggested == "Essai vidéo.mp4" && extension == "mp4" && filter.Contains("*.mp4")
@@ -165,7 +178,9 @@ namespace AtelierPC
                 slowSave = true;
                 ClickVisible(save);
                 WaitForVideoPage(window, () => status.Text == "Encodage MP3");
-                Check(!videoMode.IsEnabled && !audioMode.IsEnabled, "Le mode de sortie reste fixé pendant l’enregistrement");
+                Check(!videoMode.IsEnabled && !audioMode.IsEnabled && !progress.IsIndeterminate && progress.Value == 42.5
+                    && ((TextBlock)window.FindName("YoutubePercent")).Text == "42,5 %",
+                    "L’encodage affiche le pourcentage mesuré et garde le format fixé");
                 ClickVisible(cancel);
                 WaitForVideoPage(window, () => save.IsEnabled);
                 Check(File.ReadAllText(destination) == "original" && !open.IsVisible && status.Text.Contains("annul"),
@@ -186,8 +201,20 @@ namespace AtelierPC
                     "Une source muette indique l’indisponibilité de l’audio");
                 videoMode.IsChecked = true;
                 options.SelectedIndex = 0;
-                Check(save.IsEnabled && options.IsVisible && hint.IsVisible && hint.Text.Contains("sans son"),
+                Check(save.IsEnabled && options.IsVisible && hint.IsVisible && hint.Text.Contains("sans son")
+                    && AutomationProperties.GetHelpText(videoMode) == "Sans son",
                     "Une vidéo muette reste enregistrable avec une indication explicite");
+                var workspace = (Grid)window.FindName("YoutubeWorkspace");
+                var formatPane = (Border)window.FindName("YoutubeFormatPane");
+                workspace.Width = 740;
+                UpdateNavigationLayout(window);
+                Check(Grid.GetColumn(formatPane) == 1 && Grid.GetRow(formatPane) == 0,
+                    "Sur une fenêtre large, la source et le format sont côte à côte");
+                workspace.Width = 320;
+                UpdateNavigationLayout(window);
+                Check(Grid.GetColumn(formatPane) == 0 && Grid.GetRow(formatPane) == 1 && options.ActualWidth <= 320
+                    && save.IsVisible && videoMode.IsVisible && audioMode.IsVisible,
+                    "Dans une fenêtre étroite, le format et ses actions restent accessibles sous le lien");
                 input.Text = "nouveau lien";
                 Check(title.Text.Length == 0 && options.Items.Count == 0 && !save.IsEnabled, "Changer de vidéo retire les choix précédents");
                 audioMode.IsChecked = true;

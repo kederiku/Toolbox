@@ -24,10 +24,9 @@ namespace AtelierPC
             Check(UpdateRelease.Parse(metadata, new Version(1, 10, 0, 0)) == null &&
                 UpdateRelease.Parse(metadata, new Version(2, 0, 0, 0)) == null, "Une version identique ou antérieure est ignorée");
             foreach (string invalid in new[] { "1.10.0", "v01.10.0", "v1.10", "v1.10.0.0", "v1.10.0-beta.1", "v1.10.0+build", "v65536.0.0" })
-                Check(UpdateRelease.Parse(metadata.Replace(tag, invalid), current) == null, "Tag non stable ou non canonique ignoré");
-            Check(UpdateRelease.Parse(metadata.Replace("\"draft\":false", "\"draft\":true"), current) == null &&
-                UpdateRelease.Parse(metadata.Replace("\"prerelease\":false", "\"prerelease\":true"), current) == null,
-                "Brouillons et préversions ignorés");
+                ExpectReleaseRejection(delegate { UpdateRelease.Parse(metadata.Replace(tag, invalid), current); });
+            ExpectReleaseRejection(delegate { UpdateRelease.Parse(metadata.Replace("\"draft\":false", "\"draft\":true"), current); });
+            ExpectReleaseRejection(delegate { UpdateRelease.Parse(metadata.Replace("\"prerelease\":false", "\"prerelease\":true"), current); });
             foreach (string invalid in new[] {
                 "{invalid", metadata.Replace("\"draft\":false", "\"draft\":false,\"draft\":false"), metadata.Replace("\"draft\":false,", ""), metadata.Replace("\"prerelease\":false", "\"prerelease\":\"false\""),
                 metadata.Replace(asset, asset + "," + asset), metadata.Replace("Toolbox.exe", "toolbox.exe"),

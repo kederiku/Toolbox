@@ -44,6 +44,8 @@ Ouvrez **Paramètres** en bas du menu. Décochez **Menu latéral** pour masquer 
 
 À partir de la version 1.7.0, Toolbox consulte la dernière version stable sur GitHub au démarrage. Si une mise à jour est disponible, un bandeau affiche son numéro et la taille du fichier. Cliquez sur **Mettre à jour** pour le télécharger, ou sur **Plus tard** pour continuer. Hors connexion, vous pouvez utiliser les outils comme d’habitude.
 
+Dans **Paramètres → Mises à jour**, retrouvez la version installée et l’heure de la dernière vérification. Vous pouvez y vérifier la disponibilité d’une nouvelle version, réessayer après un échec de connexion ou lancer une mise à jour reportée.
+
 Une fois le fichier vérifié, cliquez sur **Redémarrer et installer**. Toolbox se ferme, remplace l’exécutable à son emplacement actuel et rouvre la nouvelle version. Vos préférences et votre historique sont conservés. Si le dossier est protégé, Toolbox propose de télécharger la version sur GitHub.
 
 Si vous utilisez encore Toolbox 1.6.0, fermez-le et remplacez une dernière fois son exécutable par celui du lien en haut de cette page.
