@@ -22,20 +22,20 @@ namespace AtelierPC
             readonly string description;
             readonly TextBlock value;
 
-            internal LiveMetric(Shell shell, StackPanel view, string id, string name, string description, string accent)
+            internal LiveMetric(Shell shell, StackPanel view, string id, string name, string description)
             {
                 Name = name;
                 this.description = description;
                 var content = new StackPanel();
                 content.Children.Add(shell.Text(name, 13, true, "TextBrush"));
-                value = shell.Text("—", 23, true, accent);
+                value = shell.Text("—", 23, true, "TextBrush");
                 Typography.SetNumeralAlignment(value, FontNumeralAlignment.Tabular);
                 content.Children.Add(value);
                 Choice = new RadioButton {
                     Content = content, GroupName = "PerformanceResource", Margin = new Thickness(2, 0, 2, 0),
                     Style = (Style)view.FindResource("PerformanceMetricChoice"), ToolTip = "Afficher la courbe · " + name
                 };
-                Graph = new PerformanceGraph(shell.Ink(accent), shell.Ink("LineBrush")) { Height = 122 };
+                Graph = new PerformanceGraph(shell.Ink("AccentBrush"), shell.Ink("LineBrush")) { Height = 122 };
                 shell.Window.RegisterName("Live" + id + "Value", value);
                 shell.Window.RegisterName("Live" + id + "Choice", Choice);
             }
@@ -98,9 +98,9 @@ namespace AtelierPC
             heading.Children.Add(titles);
             panel.Children.Add(heading);
 
-            cpuMetric = new LiveMetric(this, view, "Cpu", "Processeur", "Charge de l’ensemble des processeurs logiques", "#3656B8");
-            memoryMetric = new LiveMetric(this, view, "Memory", "Mémoire", "Mémoire physique utilisée", "#714BA6");
-            diskMetric = new LiveMetric(this, view, "Disk", "Disque", "Temps actif du volume " + PerformanceSampler.WindowsVolume, "#16756C");
+            cpuMetric = new LiveMetric(this, view, "Cpu", "Processeur", "Charge de l’ensemble des processeurs logiques");
+            memoryMetric = new LiveMetric(this, view, "Memory", "Mémoire", "Mémoire physique utilisée");
+            diskMetric = new LiveMetric(this, view, "Disk", "Disque", "Temps actif du volume " + PerformanceSampler.WindowsVolume);
             var choices = new UniformGrid { Columns = 3, Margin = new Thickness(-2, 0, -2, 0) };
             panel.Children.Add(choices);
             liveCaption = Text("", 13, false, "MutedBrush");

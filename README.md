@@ -34,11 +34,15 @@ Toolbox réunit 14 outils en français pour Windows 10 et 11. Double-cliquez sur
 
 ## Naviguer dans Toolbox
 
-Utilisez **Ctrl+K** pour chercher par nom, symptôme ou format, par exemple **PC lent**, **.mp3** ou **EXIF**. **Entrée** ouvre l’outil indiqué sous la recherche et **↓** place le focus sur sa carte. L’étoile de chaque carte permet d’ajouter ou de retirer un outil du filtre **Favoris**. Vous pouvez aussi gérer ces choix dans **Paramètres**. Après avoir ouvert un outil, **Retour** ou **Alt+←** retrouve la recherche, le filtre et votre position dans la liste.
+L’accueil **Tous les outils** donne accès aux 14 utilitaires. Choisissez une ligne pour ouvrir directement l’outil. Les sept outils de fichiers sont regroupés sous **Fichiers**. Les autres se trouvent sous **Matériel**, **Réseau** et **Système**.
+
+Utilisez **Ctrl+K** pour chercher par nom, format ou symptôme, par exemple **convertir**, **.mp3** ou **PC lent**. **Entrée** ouvre le résultat proposé et **↓** place le focus dans la liste. L’étoile de chaque ligne permet d’ajouter ou de retirer un outil des **Favoris**. Après avoir ouvert un outil, **Retour** ou **Alt+←** retrouve la recherche, le filtre et votre position dans la liste.
 
 Dans le menu latéral, dépliez une famille pour ouvrir directement un outil. En fenêtre étroite, cliquez sur **Menu** pour retrouver les mêmes destinations. Si vous partez d’un problème, ouvrez **Dépannage guidé** et choisissez le symptôme observé. Le rapport d’intervention et le guide sont également accessibles dans le menu.
 
-Ouvrez **Paramètres** en bas du menu. Décochez **Menu latéral** pour masquer le raccourci d’un outil. Vous pouvez toujours ouvrir cet outil depuis le catalogue. Cochez **Favori** pour placer sa carte en tête de l’accueil, repérée par une étoile. Chaque choix est enregistré pour votre compte Windows.
+Le catalogue regroupe les outils par famille. En fenêtre étroite, utilisez la liste à côté du nombre de résultats pour changer de filtre. Dans les convertisseurs d’images, de vidéos et de fichiers audio, vous pouvez consulter un autre outil et revenir à votre sélection. Une conversion déjà lancée continue pendant ce détour.
+
+Ouvrez **Paramètres** en bas du menu. Décochez **Menu latéral** pour masquer le raccourci d’un outil. Vous pouvez toujours ouvrir cet outil depuis le catalogue. Cochez **Favori** pour le retrouver en tête de l’accueil, repéré par une étoile. Chaque choix est enregistré pour votre compte Windows.
 
 ## Mettre Toolbox à jour
 

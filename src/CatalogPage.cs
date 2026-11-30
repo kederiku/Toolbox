@@ -14,10 +14,13 @@ namespace AtelierPC
     internal sealed partial class Shell
     {
         readonly List<CatalogEntry> catalogEntries = new List<CatalogEntry>();
+        CatalogEntry[] visibleEntries = new CatalogEntry[0];
         static readonly CompareInfo catalogCompare = CultureInfo.GetCultureInfo("fr-FR").CompareInfo;
         const CompareOptions CatalogComparison = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
         const string FavoriteFilter = "Favoris";
-        string SelectedCatalogFamily { get; set; }
+        static readonly string[] catalogFamilies = { "Fichiers", "Matériel", "Réseau", "Système" };
+        string SelectedCatalogFamily = "";
+        bool splitCatalog;
 
         static string CatalogFamily(NavigationPage tool)
         {
@@ -52,9 +55,9 @@ namespace AtelierPC
                 Summary = CatalogSummary(tool);
                 Keywords = string.Join(" ", tool.Title, tool.Label, tool.OpenLabel, tool.Description, tool.Category,
                     Family, Summary, CatalogKeywords(tool));
-                Button = new Button { Content = tool.OpenLabel, Style = style, DataContext = this };
+                Button = new Button { Content = tool.OpenLabel, Style = style, DataContext = this, ToolTip = Summary };
                 Favorite = new ToggleButton { Style = favoriteStyle };
-                Card = new Grid { DataContext = this, Margin = new Thickness(5, 0, 5, 10) };
+                Card = new Grid { DataContext = this };
                 Card.Children.Add(Button);
                 Card.Children.Add(Favorite);
                 AutomationProperties.SetName(Button, tool.Title);
@@ -134,28 +137,30 @@ namespace AtelierPC
                     Get<CheckBox>("Favorite" + entry.Tool.NavName).IsChecked = selected;
                     FilterCatalog();
                     if (entry.Card.Parent != null) entry.Favorite.Focus();
-                    else if (Get<UniformGrid>("CatalogGrid").Children.Count > 0) FirstCatalogResult().Favorite.Focus();
+                    else if (visibleEntries.Length > 0) visibleEntries[0].Favorite.Focus();
                     else FocusCatalogSearch();
                 };
                 entry.Favorite.Checked += changeFavorite;
                 entry.Favorite.Unchecked += changeFavorite;
                 catalogEntries.Add(entry);
             }
-            SelectedCatalogFamily = "";
-            foreach (RadioButton option in Get<UniformGrid>("CatalogFilters").Children)
-                option.Checked += delegate {
-                    SelectedCatalogFamily = (string)option.Tag;
-                    FilterCatalog();
-                };
+            var compactFilter = Get<ComboBox>("CatalogCompactFilter");
+            compactFilter.ItemsSource = new[] { "" }.Concat(catalogFamilies).Concat(new[] { FavoriteFilter })
+                .Select(key => new KeyValuePair<string, string>(key, key.Length == 0 ? "Tous" : key)).ToArray();
+            compactFilter.SelectedValue = SelectedCatalogFamily;
+            compactFilter.SelectionChanged += delegate(object sender, SelectionChangedEventArgs e) {
+                if (e.AddedItems.Count == 0) return;
+                var option = (KeyValuePair<string, string>)e.AddedItems[0];
+                if (option.Key != SelectedCatalogFamily) SetCatalogFamily(option.Key);
+            };
             var search = Get<TextBox>("CatalogSearch");
-            var grid = Get<UniformGrid>("CatalogGrid");
             var openFirst = Get<Button>("CatalogOpenFirst");
             openFirst.Click += async delegate {
-                if (grid.Children.Count > 0) await OpenCatalogEntryAsync(FirstCatalogResult());
+                if (visibleEntries.Length > 0) await OpenCatalogEntryAsync(visibleEntries[0]);
             };
             search.PreviewKeyDown += async delegate(object sender, KeyEventArgs e) {
-                if (Keyboard.Modifiers != ModifierKeys.None || grid.Children.Count == 0) return;
-                var first = FirstCatalogResult();
+                if (Keyboard.Modifiers != ModifierKeys.None || visibleEntries.Length == 0) return;
+                var first = visibleEntries[0];
                 if (e.Key == Key.Down)
                 {
                     e.Handled = true;
@@ -174,11 +179,6 @@ namespace AtelierPC
             Get<Border>("CatalogSearchFrame").MouseLeftButtonDown += delegate { search.Focus(); };
             view.SizeChanged += delegate { SizeCatalog(view.ActualWidth); };
             FilterCatalog();
-        }
-
-        CatalogEntry FirstCatalogResult()
-        {
-            return (CatalogEntry)((Grid)Get<UniformGrid>("CatalogGrid").Children[0]).DataContext;
         }
 
         async Task OpenCatalogEntryAsync(CatalogEntry entry)
@@ -210,29 +210,30 @@ namespace AtelierPC
             bool favorites = SelectedCatalogFamily == FavoriteFilter;
             var visible = matches.Where(entry => favorites ? entry.Tool.IsFavorite :
                 SelectedCatalogFamily.Length == 0 || entry.Family == SelectedCatalogFamily);
-            var grid = Get<UniformGrid>("CatalogGrid");
-            grid.Children.Clear();
-            foreach (var entry in visible.OrderBy(item => item.TitleRank(query, words)).ThenByDescending(item => item.Tool.IsFavorite))
+            bool showFamilies = !searching && SelectedCatalogFamily.Length == 0;
+            visibleEntries = visible.OrderBy(item => item.TitleRank(query, words)).ThenByDescending(item => item.Tool.IsFavorite)
+                .ThenBy(item => showFamilies && !item.Tool.IsFavorite ? Array.IndexOf(catalogFamilies, item.Family) : 0).ToArray();
+            ArrangeCatalog(showFamilies);
+            foreach (var entry in visibleEntries)
             {
                 AutomationProperties.SetItemStatus(entry.Button, entry.Tool.IsFavorite ? "Favori" : "");
                 entry.Favorite.IsChecked = entry.Tool.IsFavorite;
                 string favoriteAction = (entry.Tool.IsFavorite ? "Retirer des favoris" : "Ajouter aux favoris") + " · " + entry.Title;
                 entry.Favorite.ToolTip = favoriteAction;
                 AutomationProperties.SetName(entry.Favorite, favoriteAction);
-                entry.Button.Tag = searching && grid.Children.Count == 0 ? "Premier résultat" : null;
-                grid.Children.Add(entry.Card);
+                entry.Button.Tag = searching && entry == visibleEntries[0] ? "Premier résultat" : null;
             }
-            int count = grid.Children.Count;
-            Get<TextBlock>("CatalogHeading").Text = searching ? "Résultats" : favorites ? "Mes favoris" :
+            int count = visibleEntries.Length;
+            Get<TextBlock>("CatalogTitle").Text = searching ? "Résultats" : favorites ? "Favoris" :
                 SelectedCatalogFamily.Length == 0 ? "Tous les outils" : SelectedCatalogFamily;
             var counter = Get<TextBlock>("CatalogCount");
-            counter.Text = count.ToString(CultureInfo.CurrentCulture);
-            AutomationProperties.SetName(counter, count + (count > 1 ? " outils" : " outil"));
+            counter.Text = count.ToString(CultureInfo.CurrentCulture) + (count > 1 ? " outils" : " outil");
+            UpdateCatalogMenuSelection();
             var openFirst = Get<Button>("CatalogOpenFirst");
             openFirst.Visibility = searching && count > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (openFirst.Visibility == Visibility.Visible)
             {
-                string action = "Ouvrir « " + FirstCatalogResult().Title + " »";
+                string action = "Ouvrir « " + visibleEntries[0].Title + " »";
                 Get<TextBlock>("CatalogOpenLabel").Text = action;
                 AutomationProperties.SetName(openFirst, action);
                 openFirst.ToolTip = action + " (Entrée)";
@@ -241,6 +242,57 @@ namespace AtelierPC
             if (count == 0)
                 ShowCatalogEmptyState(favorites && !searching, searching && matches.Count > 0);
             Get<Button>("CatalogClear").Visibility = search.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        void ArrangeCatalog(bool showFamilies)
+        {
+            var sections = Get<StackPanel>("CatalogGrid");
+            foreach (var entry in catalogEntries)
+            {
+                var previous = entry.Card.Parent as Panel;
+                if (previous != null) previous.Children.Remove(entry.Card);
+            }
+            sections.Children.Clear();
+            if (!showFamilies)
+            {
+                foreach (var entry in visibleEntries) sections.Children.Add(entry.Card);
+                return;
+            }
+
+            var fileColumn = new StackPanel();
+            var pcColumn = new StackPanel();
+            foreach (var group in visibleEntries.GroupBy(entry => entry.Tool.IsFavorite ? FavoriteFilter : entry.Family))
+            {
+                var column = group.Key == FavoriteFilter ? sections : group.Key == "Fichiers" ? fileColumn : pcColumn;
+                var heading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 5) };
+                string symbol = group.Key == "Fichiers" ? "\uE8A5" : group.Key == "Matériel" ? "\uE7F4" :
+                    group.Key == "Réseau" ? "\uE968" : group.Key == FavoriteFilter ? "\uE734" : "\uE770";
+                var icon = Glyph(symbol, 22, "AccentBrush");
+                icon.Width = 25;
+                heading.Children.Add(icon);
+                var title = Text(group.Key, 21, true, "TextBrush");
+                title.Margin = new Thickness(9, 0, 5, 0);
+                heading.Children.Add(title);
+                heading.Children.Add(Text("(" + group.Count() + ")", 21, false, "MutedBrush"));
+                column.Children.Add(heading);
+                foreach (var entry in group) column.Children.Add(entry.Card);
+            }
+            if (splitCatalog && fileColumn.Children.Count > 0 && pcColumn.Children.Count > 0)
+            {
+                var columns = new Grid();
+                columns.ColumnDefinitions.Add(new ColumnDefinition());
+                columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
+                columns.ColumnDefinitions.Add(new ColumnDefinition());
+                Grid.SetColumn(pcColumn, 2);
+                columns.Children.Add(fileColumn);
+                columns.Children.Add(pcColumn);
+                sections.Children.Add(columns);
+            }
+            else
+            {
+                if (fileColumn.Children.Count > 0) sections.Children.Add(fileColumn);
+                if (pcColumn.Children.Count > 0) sections.Children.Add(pcColumn);
+            }
         }
 
         void ShowCatalogEmptyState(bool chooseFavorites, bool broaden)
@@ -256,9 +308,10 @@ namespace AtelierPC
 
         void SetCatalogFamily(string family)
         {
-            var options = Get<UniformGrid>("CatalogFilters").Children.OfType<RadioButton>();
-            var selected = options.FirstOrDefault(option => (string)option.Tag == family) ?? Get<RadioButton>("CatalogAll");
-            selected.IsChecked = true;
+            if (family == SelectedCatalogFamily) return;
+            SelectedCatalogFamily = family ?? "";
+            Get<ComboBox>("CatalogCompactFilter").SelectedValue = SelectedCatalogFamily;
+            FilterCatalog();
         }
 
         void ResetCatalog()
@@ -285,19 +338,22 @@ namespace AtelierPC
         {
             if (width <= 0) return;
             bool compact = width < 510;
-            bool stacked = width < 700;
-            Get<UniformGrid>("CatalogGrid").Columns = width >= 1010 ? 3 : width >= 585 ? 2 : 1;
-            Get<Border>("CatalogHeader").Padding = compact ? new Thickness(14) : new Thickness(24, 18, 24, 22);
-            Get<TextBlock>("CatalogTitle").FontSize = compact ? 26 : 33;
-            Get<TextBlock>("CatalogGuidedLabel").Text = compact ? "Dépannage" : "Dépannage guidé";
+            bool split = width >= 700;
+            if (splitCatalog != split)
+            {
+                var focused = Keyboard.FocusedElement as Control;
+                bool restore = Get<StackPanel>("CatalogGrid").IsKeyboardFocusWithin;
+                splitCatalog = split;
+                FilterCatalog();
+                if (restore && focused != null && focused.IsVisible) focused.Focus();
+            }
+            Get<TextBlock>("CatalogTitle").FontSize = compact ? 29 : 36;
             Get<Border>("CatalogEnterKey").Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-            Get<UniformGrid>("CatalogFilters").Columns = compact ? 3 : 6;
             Get<StackPanel>("CatalogEmptyActions").Orientation = compact ? Orientation.Vertical : Orientation.Horizontal;
-            var frame = Get<Border>("CatalogFilterFrame");
-            Grid.SetRow(frame, stacked ? 1 : 0);
-            Grid.SetColumn(frame, stacked ? 0 : 1);
-            Grid.SetColumnSpan(frame, stacked ? 2 : 1);
-            frame.Margin = stacked ? new Thickness(0, 8, 0, 0) : new Thickness(10, 0, 0, 0);
+            var picker = Get<ComboBox>("CatalogCompactFilter");
+            bool moveFocus = !compactMenu && picker.IsKeyboardFocusWithin;
+            picker.Visibility = compactMenu ? Visibility.Visible : Visibility.Collapsed;
+            if (moveFocus) FocusCatalogSearch();
         }
     }
 }

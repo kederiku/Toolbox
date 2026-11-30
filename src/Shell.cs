@@ -43,8 +43,7 @@ namespace AtelierPC
                 Window = (Window)XamlReader.Load(xaml);
             Window.Width = Math.Min(Window.Width, SystemParameters.WorkArea.Width);
             Window.Height = Math.Min(Window.Height, SystemParameters.WorkArea.Height);
-            var os = Get<TextBlock>("OsLabel");
-            os.Text = DiagnosticReport.WindowsName(build);
+            Get<TextBlock>("Brand").ToolTip = DiagnosticReport.WindowsName(build);
             this.speedTest = speedTest ?? new InternetSpeedTest();
             this.speedHistory = speedHistory ?? new SpeedHistory();
             this.integrity = integrity ?? new WindowsIntegrity();
@@ -147,9 +146,6 @@ namespace AtelierPC
             double contentWidth = width - Get<ColumnDefinition>("RailWidth").Width.Value;
             bool narrow = contentWidth < 600;
             Get<System.Windows.Controls.Primitives.UniformGrid>("SymptomLinks").Columns = narrow ? 1 : 2;
-            double artWidth = width < 650 ? 0 : width < 1000 ? 155 : 215;
-            Get<ColumnDefinition>("ArtWidth").Width = new GridLength(artWidth);
-            Get<Viewbox>("Art").Visibility = artWidth == 0 ? Visibility.Collapsed : Visibility.Visible;
             double inset = narrow ? 14 : 26;
             SizeSpeedLayout(contentWidth - 2 * inset);
             Get<StackPanel>("Body").Margin = new Thickness(inset, narrow ? 14 : 22, inset, 24);

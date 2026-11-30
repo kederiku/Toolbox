@@ -12,34 +12,42 @@ namespace AtelierPC
 {
     internal sealed class ConversionBatch
     {
-        readonly BatchFile[] files;
+        readonly BatchFile[] files, pending;
         readonly string folder, extension;
         readonly HashSet<string> occupied;
-        readonly Action<int, double> report;
+        readonly Action<BatchFile, int, int, double> report;
         internal readonly CancellationToken Token;
-        internal int Saved { get; private set; }
-        internal int Failed { get; private set; }
+        internal int Saved { get { return files.Count(file => file.State == BatchFileState.Saved); } }
 
-        internal ConversionBatch(BatchFile[] files, string folder, string extension, CancellationToken token, Action<int, double> report)
+        internal ConversionBatch(BatchFile[] files, string folder, string extension, CancellationToken token, Action<BatchFile, int, int, double> report)
         {
             this.files = files;
+            pending = files.Where(file => file.State != BatchFileState.Saved).ToArray();
             this.folder = folder;
             this.extension = extension;
             this.report = report;
             Token = token;
             occupied = new HashSet<string>(files.Select(f => f.Source), StringComparer.OrdinalIgnoreCase);
+            occupied.UnionWith(files.Where(f => f.SavedPath != null).Select(f => f.SavedPath));
+            foreach (var file in pending) file.Set(BatchFileState.Waiting, "En attente", "");
         }
 
         internal string Summary
         {
             get
             {
-                string text = string.Format("{0} sur {1} enregistrés", Saved, files.Length);
-                if (Failed > 0) text += string.Format(" · {0} échec{1}", Failed, Failed > 1 ? "s" : "");
-                int remaining = files.Length - Saved - Failed;
-                if (remaining > 0) text += string.Format(" · {0} non traité{1}", remaining, remaining > 1 ? "s" : "");
+                int saved = Saved, failed = files.Count(file => file.State == BatchFileState.Failed);
+                string text = string.Format("{0} sur {1} enregistrés", saved, files.Length);
+                if (saved < files.Length) text += string.Format(" · {0} à reprendre", files.Length - saved);
+                if (failed > 0) text += string.Format(" · {0} échec{1}", failed, failed > 1 ? "s" : "");
                 return text;
             }
+        }
+
+        internal void FailPending(string reason)
+        {
+            foreach (var file in pending.Where(file => file.State != BatchFileState.Saved && file.State != BatchFileState.Failed))
+                file.Set(BatchFileState.Failed, "Échec", reason);
         }
 
         string NextDestination(string source)
@@ -50,7 +58,7 @@ namespace AtelierPC
             {
                 Token.ThrowIfCancellationRequested();
                 string name = suffix == 1 ? stem : stem + " (" + suffix + ")";
-                string path = Path.Combine(folder, name + "." + extension);
+                string path = Path.GetFullPath(Path.Combine(folder, name + "." + extension));
                 if (!occupied.Contains(path) && !File.Exists(path) && !Directory.Exists(path))
                     return path;
             }
@@ -64,17 +72,17 @@ namespace AtelierPC
             {
                 using (var engine = await Task.Run(createEngine, Token))
                 {
-                    for (; current < files.Length; current++)
+                    for (; current < pending.Length; current++)
                     {
                         Token.ThrowIfCancellationRequested();
                         int index = current;
-                        var file = files[index];
+                        var file = pending[index];
                         file.Set(BatchFileState.Running, "Lecture", "");
-                        report(index, 0);
+                        report(file, index, pending.Length, -1);
                         IProgress<FileProgress> progress = new Progress<FileProgress>(update => {
                             if (index != current || file.State != BatchFileState.Running || Token.IsCancellationRequested) return;
                             file.Report(update);
-                            if (update.Value > 0) report(index, file.Progress);
+                            report(file, index, pending.Length, file.IsIndeterminate ? -1 : file.Progress);
                         });
                         try
                         {
@@ -84,24 +92,22 @@ namespace AtelierPC
                                 return path;
                             }, Token);
                             occupied.Add(destination);
-                            Saved++;
-                            file.Set(BatchFileState.Saved, "Enregistré", "Copie enregistrée · " + Path.GetFileName(destination));
+                            file.MarkSaved(destination);
                         }
                         catch (OperationCanceledException) { throw; }
                         catch (Exception ex)
                         {
-                            Failed++;
                             file.Set(BatchFileState.Failed, "Échec", ex.Message);
                         }
-                        report(index, 100);
+                        report(file, index, pending.Length, 100);
                     }
                 }
             }
             finally
             {
-                for (; current < files.Length; current++)
+                for (; current < pending.Length; current++)
                 {
-                    var file = files[current];
+                    var file = pending[current];
                     if (file.State == BatchFileState.Running && Token.IsCancellationRequested)
                         file.Set(BatchFileState.Canceled, "Annulé", "");
                     else if (file.State == BatchFileState.Waiting || file.State == BatchFileState.Running)

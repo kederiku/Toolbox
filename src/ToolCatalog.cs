@@ -59,7 +59,7 @@ namespace AtelierPC
                 OnOpen = delegate { devicesPage.Open(); return Task.CompletedTask; }, OnLeave = devicesPage.Leave
             };
             return new[] { diagnosticPage, usbMapPage, speed, networkRepair, networkDevices, CreatePerformancePage(), CreateIntegrityPage(),
-                CreateImagePage(), CreateVideoPage(), CreateYoutubePage(), CreateAudioPage(), CreateWatermarkPage(), CreateMetadataPage(), CreateDuplicatePage() };
+                CreateImagePage(), CreateVideoPage(), CreateAudioPage(), CreateYoutubePage(), CreateWatermarkPage(), CreateMetadataPage(), CreateDuplicatePage() };
         }
     }
 }

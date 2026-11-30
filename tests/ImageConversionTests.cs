@@ -127,6 +127,7 @@ namespace AtelierPC
                 var save = (Button)window.FindName("ImageSave");
                 var details = (TextBlock)window.FindName("ImageDetails");
                 var warning = (TextBlock)window.FindName("ImageWarning");
+                CheckSingleConverterSource(window, "Image", source);
                 Check(loaded.IsCompleted && save.IsEnabled && details.Text.Contains("24 × 20") && details.Text.Contains("2 images"),
                     "La page affiche les dimensions et active l’enregistrement après lecture");
                 Check(warning.Visibility == Visibility.Visible, "La page avertit de la perte de trames avant l’enregistrement PNG");
@@ -141,6 +142,7 @@ namespace AtelierPC
                 var written = page.SaveToAsync(output, false);
                 WaitForImageAction(window, written);
                 Check(File.Exists(output) && result.Visibility == Visibility.Visible && openFolder.IsEnabled, "Le dossier est proposé après l’écriture");
+                CheckBatchActions(window, "Image", true, false);
                 openFolder.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Check(openedFolder == folder, "Le bouton ouvre le dossier de destination choisi");
                 var failed = page.SaveToAsync(output, false);

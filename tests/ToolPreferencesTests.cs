@@ -20,15 +20,15 @@ namespace AtelierPC
                 ShowNavigationWindow(window);
                 var settings = window.FindName("SettingsNav") as Button;
                 Check(settings != null && settings.IsVisible, "Les paramètres sont accessibles depuis le menu latéral");
-                var grid = (UniformGrid)window.FindName("CatalogGrid");
+                var grid = (StackPanel)window.FindName("CatalogGrid");
                 Func<Button[]> cards = () => Descendants(grid).OfType<Button>().ToArray();
                 var original = cards();
                 var video = FindAction(grid, "Convertir une vidéo");
                 var speed = FindAction(grid, "Ouvrir le test de débit");
-                var favorites = (RadioButton)window.FindName("CatalogFavorites");
+                var filter = (ComboBox)window.FindName("CatalogCompactFilter");
                 var star = Descendants((Grid)video.Parent).OfType<ToggleButton>().Single();
                 star.IsChecked = true;
-                favorites.IsChecked = true;
+                ClickVisible((Button)window.FindName("FavoritesNav"));
                 Check(cards().SequenceEqual(new[] { video }) && ((CheckBox)window.FindName("FavoriteVideoNav")).IsChecked == true,
                     "L’étoile du catalogue renseigne le filtre et les paramètres sans ouvrir l’outil");
                 star.IsChecked = false;
@@ -45,9 +45,9 @@ namespace AtelierPC
                 ((CheckBox)window.FindName("FavoriteVideoNav")).IsChecked = true;
                 ((CheckBox)window.FindName("FavoriteSpeedNav")).IsChecked = true;
                 ClickVisible((Button)window.FindName("BackNav"));
-                Check(favorites.IsChecked == true && cards().SequenceEqual(new[] { speed, video }),
+                Check(Equals(filter.SelectedValue, "Favoris") && cards().SequenceEqual(new[] { speed, video }),
                     "Au retour des paramètres, le filtre Favoris affiche les deux outils choisis");
-                ((RadioButton)window.FindName("CatalogAll")).IsChecked = true;
+                ClickVisible((Button)window.FindName("HomeNav"));
                 ((TextBox)window.FindName("CatalogSearch")).Text = "reseau";
                 Check(AutomationProperties.GetName(cards().First()).Contains("réseau") && cards().Contains(speed)
                     && cards().First() != speed, "Les titres correspondants précèdent un favori qui correspond seulement par sa famille");
@@ -59,7 +59,7 @@ namespace AtelierPC
                 Check(cards().SequenceEqual(new[] { speed, video }.Concat(original.Except(new[] { speed, video }))),
                     "Les favoris précèdent les autres outils dans l’ordre du catalogue, sans doublon");
                 Check(AutomationProperties.GetItemStatus(video) == "Favori", "Le statut favori est accessible sur la carte");
-                ((RadioButton)window.FindName("CatalogFiles")).IsChecked = true;
+                filter.SelectedValue = "Fichiers";
                 Check(cards().First() == video, "Les favoris restent en tête de leur famille");
                 ((TextBox)window.FindName("CatalogSearch")).Text = "codec";
                 Check(cards().Contains(video), "Un outil masqué reste dans la recherche");
@@ -73,7 +73,7 @@ namespace AtelierPC
 
                 window = new Shell(() => new List<Device>(), toolPreferencesPath: path).Window;
                 ShowNavigationWindow(window);
-                grid = (UniformGrid)window.FindName("CatalogGrid");
+                grid = (StackPanel)window.FindName("CatalogGrid");
                 Check(cards().First() == FindAction(grid, "Ouvrir le test de débit")
                     && !((ToggleButton)window.FindName("MenuFamilyFichiers")).IsVisible,
                     "Les favoris et le menu sont restaurés dès le redémarrage");

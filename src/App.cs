@@ -8,7 +8,7 @@ using System.Windows;
 
 [assembly: AssemblyTitle("Toolbox")]
 [assembly: AssemblyProduct("Toolbox")]
-[assembly: AssemblyDescription("Dépannage guidé de Windows, du matériel et du réseau")]
+[assembly: AssemblyDescription("Boîte à outils portable pour les fichiers, le matériel, le réseau et Windows")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 namespace AtelierPC

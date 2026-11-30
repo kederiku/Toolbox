@@ -25,7 +25,7 @@ namespace AtelierPC
             Grid.SetColumn(detail, stacked ? 0 : 1);
             detail.Margin = stacked ? new Thickness(0, 10, 0, 0) : new Thickness(12, 0, 0, 0);
             Get<TreeView>("MapTree").MaxHeight = stacked ? 270 : 470;
-            Get<TextBlock>("MapRefreshLabel").Visibility = width < 530 ? Visibility.Collapsed : Visibility.Visible;
+            Get<TextBlock>("MapRefreshLabel").Text = width < 530 ? "Actualiser" : "Actualiser la carte";
             Get<Border>("MapOverviewIcon").Visibility = width < 420 ? Visibility.Collapsed : Visibility.Visible;
             Get<TextBlock>("MapStatus").FontSize = width < 420 ? 15 : 17;
         }
@@ -172,7 +172,7 @@ namespace AtelierPC
                 Get<StackPanel>("MapChanges").Children.Clear();
                 Get<Grid>("MapContent").Visibility = Visibility.Collapsed;
                 Get<TextBlock>("MapStamp").Text = "";
-                status.Text = "Lecture impossible. Attendez quelques secondes, puis choisissez « Actualiser la carte ».";
+                status.Text = "Lecture impossible. Attendez quelques secondes, puis actualisez la carte.";
                 RecordIntervention("Carte USB", "Lecture incomplète. Relancez le relevé pour vérifier les branchements.");
             }
             finally

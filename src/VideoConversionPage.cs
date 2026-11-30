@@ -11,11 +11,10 @@ namespace AtelierPC
         NavigationPage CreateVideoPage()
         {
             var page = new VideoConversionPage(Window);
-            return new NavigationPage("VideoNav", Get<StackPanel>("VideoView"), "Convertir une vidéo", "\uE714",
-                "Enregistrez une copie en MP4, MKV, WebM, MOV, AVI ou WMV avec l’encodage et la qualité de votre choix.") {
-                Category = "Vidéos", OpenLabel = "Convertir une vidéo", PrimaryAction = Get<Button>("VideoChoose"),
-                OnLeave = page.Leave
-            };
+            return page.AttachNavigation(new NavigationPage("VideoNav", Get<StackPanel>("VideoView"), "Convertir une vidéo", "\uE714",
+                "Convertissez une ou plusieurs vidéos avec le même format, le même encodage et la même qualité.") {
+                Category = "Vidéos", OpenLabel = "Convertir une vidéo"
+            });
         }
     }
 
@@ -23,9 +22,10 @@ namespace AtelierPC
     {
         readonly ComboBox codecs;
 
-        internal VideoConversionPage(Window owner, Action<string> showFolder = null)
+        internal VideoConversionPage(Window owner, Action<string> showFolder = null,
+            Func<string, string> chooseFolder = null, Func<string[]> chooseFiles = null)
             : base(owner, "Video", "vidéo", "des vidéos",
-                "Fichiers vidéo|*.mp4;*.m4v;*.mkv;*.webm;*.mov;*.avi;*.wmv;*.mpg;*.mpeg;*.ts;*.mts;*.m2ts;*.flv;*.3gp;*.ogv|Tous les fichiers|*.*", showFolder)
+                "Fichiers vidéo|*.mp4;*.m4v;*.mkv;*.webm;*.mov;*.avi;*.wmv;*.mpg;*.mpeg;*.ts;*.mts;*.m2ts;*.flv;*.3gp;*.ogv|Tous les fichiers|*.*", showFolder, chooseFolder, chooseFiles)
         {
             codecs = (ComboBox)owner.FindName("VideoCodec");
             formats.SelectionChanged += delegate { UpdateCodecs(); };
@@ -54,12 +54,12 @@ namespace AtelierPC
         protected override string BatchWarning { get { return "Chaque copie conservera la vidéo principale et les pistes audio. Les sous-titres, pochettes et autres pistes seront omis."; } }
         protected override void RefreshChoices(bool idle) { codecs.IsEnabled = idle; }
 
-        protected override Task ConvertBatchAsync(ConversionBatch batch)
+        protected override Func<ConversionBatch, Task> GetBatchEncoder()
         {
             var format = (VideoOutput)formats.SelectedItem;
             var codec = (VideoCodec)codecs.SelectedItem;
             var quality = (ConversionQuality)qualities.SelectedValue;
-            return batch.ConvertAsync(() => new VideoEngine(batch.Token), (engine, source, destination, report) => {
+            return batch => batch.ConvertAsync(() => new VideoEngine(batch.Token), (engine, source, destination, report) => {
                 using (var video = VideoConversion.OpenWithEngine(source, batch.Token, engine))
                 {
                     report.Report(FileProgress.Activity("Conversion"));

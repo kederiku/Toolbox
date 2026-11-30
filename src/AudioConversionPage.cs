@@ -12,11 +12,10 @@ namespace AtelierPC
         NavigationPage CreateAudioPage()
         {
             var page = new AudioConversionPage(Window);
-            return new NavigationPage("AudioNav", Get<StackPanel>("AudioView"), "Convertir un fichier audio", "\uE8D6",
-                "Convertissez un enregistrement en MP3, WAV, FLAC, M4A, Ogg, Opus ou dans un autre format audio.") {
-                Category = "Audio", OpenLabel = "Convertir un fichier audio", PrimaryAction = Get<Button>("AudioChoose"),
-                OnLeave = page.Leave
-            };
+            return page.AttachNavigation(new NavigationPage("AudioNav", Get<StackPanel>("AudioView"), "Convertir un fichier audio", "\uE8D6",
+                "Convertissez un ou plusieurs fichiers audio en MP3, WAV, FLAC ou dans un autre format.") {
+                Category = "Audio", OpenLabel = "Convertir un fichier audio"
+            });
         }
     }
 
@@ -25,8 +24,9 @@ namespace AtelierPC
         readonly ComboBox tracks;
         readonly FrameworkElement trackGroup, qualityGroup;
 
-        internal AudioConversionPage(Window owner, Action<string> showFolder = null)
-            : base(owner, "Audio", "audio", "des fichiers audio", AudioConversion.InputFilter, showFolder)
+        internal AudioConversionPage(Window owner, Action<string> showFolder = null,
+            Func<string, string> chooseFolder = null, Func<string[]> chooseFiles = null)
+            : base(owner, "Audio", "audio", "des fichiers audio", AudioConversion.InputFilter, showFolder, chooseFolder, chooseFiles)
         {
             tracks = (ComboBox)owner.FindName("AudioTrack");
             trackGroup = (FrameworkElement)owner.FindName("AudioTrackGroup");
@@ -71,11 +71,11 @@ namespace AtelierPC
         protected override double Duration { get { return Track == null ? 0 : selected.DurationFor(Track); } }
         protected override string BatchWarning { get { return "Chaque copie contiendra la piste audio par défaut du fichier, ou sa première piste audio. Le nombre et la disposition des canaux seront adaptés au format choisi si nécessaire."; } }
 
-        protected override Task ConvertBatchAsync(ConversionBatch batch)
+        protected override Func<ConversionBatch, Task> GetBatchEncoder()
         {
             var format = Format;
             var quality = (ConversionQuality)qualities.SelectedValue;
-            return batch.ConvertAsync(() => new VideoEngine(batch.Token), (engine, source, destination, report) => {
+            return batch => batch.ConvertAsync(() => new VideoEngine(batch.Token), (engine, source, destination, report) => {
                 using (var audio = AudioConversion.OpenWithEngine(source, batch.Token, engine))
                 {
                     report.Report(FileProgress.Activity("Conversion"));

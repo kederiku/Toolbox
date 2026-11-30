@@ -25,6 +25,8 @@ namespace AtelierPC
         readonly Dictionary<string, ToggleButton> familyToggles = new Dictionary<string, ToggleButton>();
         TextBlock familyHeading;
         bool compactMenu, menuOpen;
+        Panel compactSearchParent;
+        int compactSearchIndex;
 
         void InitializeNavigation()
         {
@@ -34,8 +36,8 @@ namespace AtelierPC
                 "Retrouvez les contrôles et les actions de cette session dans l’ordre de leur réalisation.") {
                     Title = "Rapport d’intervention"
                 };
-            catalogPage = new NavigationPage("HomeNav", Get<StackPanel>("OtherPage"), "Catalogue", "\uECA5",
-                "Accédez aux outils de diagnostic, de conversion et de confidentialité.") { Title = "Catalogue d’outils" };
+            catalogPage = new NavigationPage("HomeNav", Get<StackPanel>("OtherPage"), "Tous les outils", "\uECA5",
+                "Ouvrez l’outil dont vous avez besoin.");
             var help = new NavigationPage("HelpNav", Get<StackPanel>("HelpPage"), "Guide d’utilisation", "\uE897",
                 "Choisissez une question pour afficher la réponse.");
             var tools = CreateToolCatalog();
@@ -46,23 +48,47 @@ namespace AtelierPC
             }
             var sidebar = Get<StackPanel>("SidebarLinks");
             AddSidebarLink(sidebar, catalogPage, catalogPage.Title);
-            AddSidebarLink(sidebar, guided);
-            AddSidebarLink(sidebar, reportPage, reportPage.Title);
-            familyHeading = Text("Familles d’outils", 12, true, "#ACBCD5");
-            familyHeading.Margin = new Thickness(10, 20, 0, 5);
+            var favorites = MenuButton("FavoritesNav", "Favoris", "\uE734", false);
+            favorites.Click += async delegate {
+                await OpenPageAsync(catalogPage);
+                SetCatalogFamily(FavoriteFilter);
+            };
+            sidebar.Children.Add(favorites);
+            sidebar.Children.Add(new Border { Background = Ink("LineBrush"), Height = 1, Margin = new Thickness(4, 14, 4, 10) });
+            familyHeading = Text("Familles", 13, true, "MutedBrush");
+            familyHeading.Margin = new Thickness(10, 4, 0, 5);
             sidebar.Children.Add(familyHeading);
-            foreach (var group in tools.GroupBy(CatalogFamily))
+            foreach (var group in tools.GroupBy(CatalogFamily).OrderBy(group => group.Key == "Fichiers" ? 0 : 1))
                 AddMenuFamily(sidebar, group);
             var footer = Get<StackPanel>("SidebarFooter");
             var settings = CreateSettingsPage(tools);
-            AddSidebarLink(footer, settings);
+            AddSidebarLink(footer, guided);
+            AddSidebarLink(footer, reportPage, reportPage.Title);
             AddSidebarLink(footer, help);
+            AddSidebarLink(footer, settings);
             ApplySidebarVisibility(tools);
 
             BuildStartView(tools, catalogPage);
+            var searchFrame = Get<Border>("CatalogSearchFrame");
+            compactSearchParent = (Panel)searchFrame.Parent;
+            compactSearchIndex = compactSearchParent.Children.IndexOf(searchFrame);
+            var search = Get<TextBox>("CatalogSearch");
+            searchFrame.PreviewMouseLeftButtonDown += async delegate {
+                if (!compactMenu && currentPage != catalogPage) await SearchAsync();
+            };
+            search.PreviewKeyDown += async delegate(object sender, KeyEventArgs e) {
+                if (currentPage != catalogPage && (e.Key == Key.Enter || e.Key == Key.Down)) await SearchAsync();
+            };
+            search.TextChanged += async delegate {
+                if (currentPage == null || currentPage == catalogPage || compactMenu) return;
+                string query = search.Text;
+                int caret = search.CaretIndex;
+                await OpenPageAsync(catalogPage);
+                search.Text = query;
+                search.CaretIndex = Math.Min(caret, query.Length);
+            };
             InitializeCatalogSearch(tools, catalogPage);
             BuildGuide((StackPanel)help.View);
-            Get<Button>("CatalogGuided").Click += async delegate { await OpenPageAsync(guided); };
             Get<Button>("ReportGuided").Click += async delegate { await OpenPageAsync(guided); };
             Get<Button>("CatalogChooseFavorites").Click += async delegate {
                 await OpenPageAsync(settings);
@@ -77,11 +103,8 @@ namespace AtelierPC
             Get<Button>("MenuClose").Click += delegate { SetMenuOpen(false, true); };
             Get<Button>("MenuShade").Click += delegate { SetMenuOpen(false, true); };
             Get<ScrollViewer>("Scroll").ScrollChanged += delegate {
-                if (currentPage != catalogPage || !catalogPage.View.IsVisible) return;
-                var search = Get<TextBox>("CatalogSearch");
-                bool aboveViewport = search.TranslatePoint(new Point(0, search.ActualHeight), Get<ScrollViewer>("Scroll")).Y < 0;
-                Get<Button>("SearchNav").Visibility = aboveViewport ? Visibility.Visible : Visibility.Collapsed;
-                Get<StackPanel>("CatalogAccess").Visibility = aboveViewport ? Visibility.Collapsed : Visibility.Visible;
+                if (!compactMenu || currentPage != catalogPage || !catalogPage.View.IsVisible) return;
+                UpdateNavigationChrome();
             };
             Window.PreviewKeyDown += async delegate(object sender, KeyEventArgs e) {
                 var key = e.Key == Key.System ? e.SystemKey : e.Key;
@@ -120,7 +143,7 @@ namespace AtelierPC
             familyToggles.Add(family, header);
             sidebar.Children.Add(header);
             var items = new StackPanel();
-            var branch = new Border { Child = items, Visibility = Visibility.Collapsed, BorderBrush = Ink("#3A4963"),
+            var branch = new Border { Child = items, Visibility = Visibility.Collapsed, BorderBrush = Ink("LineBrush"),
                 BorderThickness = new Thickness(1, 0, 0, 0), Margin = new Thickness(23, 1, 0, 5), Padding = new Thickness(12, 0, 0, 0) };
             sidebar.Children.Add(branch);
             foreach (var tool in group)
@@ -131,6 +154,9 @@ namespace AtelierPC
                 branch.Visibility = Visibility.Visible;
             };
             header.Unchecked += delegate { branch.Visibility = Visibility.Collapsed; };
+            header.Click += delegate {
+                if (!compactMenu && currentPage == catalogPage) SetCatalogFamily(family);
+            };
         }
 
         void ApplySidebarVisibility(NavigationPage[] tools)
@@ -150,23 +176,30 @@ namespace AtelierPC
         void AddSidebarLink(StackPanel parent, NavigationPage target, string menuLabel = null)
         {
             target.View.Visibility = Visibility.Collapsed;
-            bool tool = target.Category != null;
+            var button = MenuButton(target.NavName, menuLabel ?? target.Label, target.Icon, target.Category != null);
+            AutomationProperties.SetName(button, target.Title);
+            button.ToolTip = target.Title;
+            button.Click += async delegate { await OpenPageAsync(target); };
+            parent.Children.Add(button);
+        }
+
+        Button MenuButton(string name, string label, string symbol, bool tool)
+        {
             var content = new DockPanel();
             if (!tool)
             {
-                var icon = new TextBlock { Text = target.Icon, Width = 28, TextAlignment = TextAlignment.Center,
-                    Style = (Style)Window.FindResource("Glyph"), FontSize = 16, Margin = new Thickness(0, 0, 10, 0) };
+                var icon = new TextBlock { Text = symbol, Width = 26, TextAlignment = TextAlignment.Center,
+                    Style = (Style)Window.FindResource("Glyph"), FontSize = 19, Margin = new Thickness(0, 0, 11, 0) };
                 content.Children.Add(icon);
             }
-            content.Children.Add(new TextBlock { Text = menuLabel ?? target.Label, VerticalAlignment = VerticalAlignment.Center,
+            content.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center,
                 TextWrapping = TextWrapping.Wrap });
-            var button = new Button { Name = target.NavName, Content = content, ToolTip = target.Title,
+            var button = new Button { Name = name, Content = content, ToolTip = label,
                 Style = (Style)Get<Border>("Sidebar").FindResource(tool ? "MenuTool" : "MenuLink") };
-            AutomationProperties.SetName(button, target.Title);
-            AutomationProperties.SetAutomationId(button, target.NavName);
-            button.Click += async delegate { await OpenPageAsync(target); };
-            Window.RegisterName(target.NavName, button);
-            parent.Children.Add(button);
+            AutomationProperties.SetName(button, label);
+            AutomationProperties.SetAutomationId(button, name);
+            Window.RegisterName(name, button);
+            return button;
         }
 
         void ResizeMenu(double width)
@@ -177,11 +210,28 @@ namespace AtelierPC
             bool moveFocus = compact && !compactMenu && sidebar.IsKeyboardFocusWithin;
             compactMenu = compact;
             Grid.SetColumnSpan(sidebar, compact ? 2 : 1);
-            sidebar.Width = compact ? 280 : 232;
+            sidebar.Width = compact ? 280 : 258;
             Get<ColumnDefinition>("RailWidth").Width = new GridLength(compact ? 0 : sidebar.Width);
             toggle.Visibility = Get<Button>("MenuClose").Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+            var frame = Get<Border>("CatalogSearchFrame");
+            var slot = Get<Decorator>("SidebarSearchSlot");
+            bool searchFocused = frame.IsKeyboardFocusWithin;
+            if (!compact && slot.Child == null)
+            {
+                compactSearchParent.Children.Remove(frame);
+                slot.Child = frame;
+                frame.Margin = new Thickness(0, 0, 0, 17);
+            }
+            else if (compact && slot.Child != null)
+            {
+                slot.Child = null;
+                compactSearchParent.Children.Insert(compactSearchIndex, frame);
+                frame.Margin = new Thickness(0, 9, 0, 8);
+            }
             SetMenuOpen(compact && menuOpen, false);
-            if (moveFocus) toggle.Focus();
+            if (searchFocused && (currentPage == catalogPage || !compact)) Get<TextBox>("CatalogSearch").Focus();
+            else if (moveFocus) toggle.Focus();
+            UpdateNavigationChrome();
         }
 
         void SetMenuOpen(bool open, bool moveFocus)
@@ -198,7 +248,8 @@ namespace AtelierPC
                 Get<Button>("MenuToggle").Focus();
                 return;
             }
-            Control destination = Get<Button>(currentPage.NavName);
+            Control destination = currentPage == catalogPage && SelectedCatalogFamily == FavoriteFilter
+                ? Get<Button>("FavoritesNav") : Get<Button>(currentPage.NavName);
             if (!destination.IsVisible && currentPage.Category != null && !currentPage.HiddenFromMenu)
                 destination = familyToggles[CatalogFamily(currentPage)];
             if (!destination.IsVisible) destination = Get<Button>("MenuClose");
@@ -212,6 +263,37 @@ namespace AtelierPC
             else if (menuOpen) SetMenuOpen(false, false);
             FocusCatalogSearch();
             Get<ScrollViewer>("Scroll").ScrollToTop();
+        }
+
+        void UpdateCatalogMenuSelection()
+        {
+            bool catalog = currentPage == catalogPage;
+            var home = Get<Button>("HomeNav");
+            var favorites = Get<Button>("FavoritesNav");
+            if (catalog && string.IsNullOrEmpty(SelectedCatalogFamily)) AutomationProperties.SetItemStatus(home, "Page actuelle");
+            else home.ClearValue(AutomationProperties.ItemStatusProperty);
+            if (catalog && SelectedCatalogFamily == FavoriteFilter) AutomationProperties.SetItemStatus(favorites, "Page actuelle");
+            else favorites.ClearValue(AutomationProperties.ItemStatusProperty);
+            foreach (var family in familyToggles)
+            {
+                if (catalog && SelectedCatalogFamily == family.Key)
+                    AutomationProperties.SetItemStatus(family.Value, "Famille sélectionnée");
+                else if (currentPage != null && currentPage.Category != null && !currentPage.HiddenFromMenu && CatalogFamily(currentPage) == family.Key)
+                    AutomationProperties.SetItemStatus(family.Value, "Contient la page actuelle");
+                else family.Value.ClearValue(AutomationProperties.ItemStatusProperty);
+            }
+        }
+
+        void UpdateNavigationChrome()
+        {
+            bool catalog = currentPage == catalogPage;
+            Get<Border>("Topbar").Visibility = compactMenu || !catalog || history.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            bool searchScrolledAway = false;
+            var search = Get<TextBox>("CatalogSearch");
+            if (compactMenu && catalog && search.IsVisible)
+                searchScrolledAway = search.TranslatePoint(new Point(0, search.ActualHeight), Get<ScrollViewer>("Scroll")).Y < 0;
+            Get<Button>("SearchNav").Visibility = compactMenu && (!catalog || searchScrolledAway) ? Visibility.Visible : Visibility.Collapsed;
+            Get<StackPanel>("CatalogAccess").Visibility = catalog && !searchScrolledAway ? Visibility.Visible : Visibility.Collapsed;
         }
 
         Task OpenPageAsync(NavigationPage target, string selection = null)
@@ -272,41 +354,38 @@ namespace AtelierPC
                 if (currentPage != null)
                 {
                     if (currentPage.OnLeave != null) currentPage.OnLeave();
+                    if (currentPage == catalogPage) Get<TextBox>("CatalogSearch").Clear();
                     currentPage.View.Visibility = Visibility.Collapsed;
                     var previous = Get<Button>(currentPage.NavName);
                     previous.ClearValue(AutomationProperties.ItemStatusProperty);
-                    if (currentPage.Category != null)
-                        familyToggles[CatalogFamily(currentPage)].ClearValue(AutomationProperties.ItemStatusProperty);
                 }
                 currentPage = target;
                 target.View.Visibility = Visibility.Visible;
                 if (target.Category != null && !target.HiddenFromMenu)
-                {
-                    var family = familyToggles[CatalogFamily(target)];
-                    family.IsChecked = true;
-                    AutomationProperties.SetItemStatus(family, "Contient la page actuelle");
-                }
+                    familyToggles[CatalogFamily(target)].IsChecked = true;
                 var selected = Get<Button>(target.NavName);
                 AutomationProperties.SetItemStatus(selected, "Page actuelle");
                 if (selected.IsVisible) selected.BringIntoView();
                 bool catalog = target == catalogPage;
                 Get<ScrollViewer>("Scroll").VerticalScrollBarVisibility = catalog ? ScrollBarVisibility.Visible : ScrollBarVisibility.Auto;
                 var pageElements = catalog ? Visibility.Collapsed : Visibility.Visible;
-                Get<StackPanel>("CatalogAccess").Visibility = catalog ? Visibility.Visible : Visibility.Collapsed;
                 Get<TextBlock>("Crumb").Text = target.Label;
                 Get<DockPanel>("CrumbTrail").Visibility = pageElements;
                 Get<TextBlock>("PageTitle").Text = target.Title;
                 Get<TextBlock>("PageTitle").Visibility = pageElements;
                 Get<TextBlock>("PageIntro").Text = target.Description;
                 Get<TextBlock>("PageIntro").Visibility = pageElements;
-                Get<Button>("SearchNav").Visibility = pageElements;
             }
             Get<Button>("BackNav").IsEnabled = history.Count > 0;
+            UpdateCatalogMenuSelection();
+            UpdateNavigationChrome();
         }
 
         void BuildGuide(StackPanel guide)
         {
-            AddHelp(guide, "Comment retrouver un outil ?", "Saisissez un nom, un symptôme ou un format. Entrée ouvre le résultat indiqué sous la recherche. La flèche bas place le focus sur la première carte. Sélectionnez l’étoile d’un outil pour le retrouver dans Favoris. Ctrl+K rejoint la recherche et Alt+Gauche revient à votre sélection.");
+            AddHelp(guide, "Comment retrouver un outil ?", "Ouvrez une famille du volet ou utilisez Ctrl+K pour chercher par nom, format ou symptôme. Entrée ouvre le résultat proposé. Flèche bas place le focus dans la liste. L’étoile ajoute un outil aux favoris. Alt+Gauche revient à votre sélection.");
+            AddHelp(guide, "Comment convertir une vidéo ?", "Dans Fichiers, ouvrez Convertir une vidéo. Déposez le fichier, choisissez le format de sortie, puis cliquez sur Convertir et enregistrer. Une fois la copie prête, Ouvrir le dossier permet de la retrouver.");
+            AddHelp(guide, "Comment choisir les copies à garder ?", "Ouvrez Rechercher les doublons et choisissez un dossier. Comparez les fichiers d’un groupe, cochez les exemplaires à envoyer à la Corbeille, puis vérifiez votre sélection avant de confirmer.");
             AddHelp(guide, "Par où commencer pour dépanner le PC ?", "Ouvrez Dépannage guidé dans le menu et choisissez le symptôme. Pour un PC lent, lancez la mesure pendant le ralentissement. Pour Internet, le diagnostic recherche une panne de connexion et le test de débit mesure la vitesse.");
             AddHelp(guide, "Comment conserver le rapport d’intervention ?", "Le rapport rassemble les contrôles de la session et leurs résultats. Ouvrez Rapport et copiez son contenu avant de fermer Toolbox.");
             AddHelp(guide, "Comment identifier une panne USB ?", "Dans Matériel, ouvrez Carte USB et sélectionnez l’accessoire. Sa fiche indique les erreurs de ses fonctions et ses ports COM actuels. Pour une coupure intermittente, ouvrez Activité des branchements. Le suivi continue sur les autres pages jusqu’à sa suspension ou la fermeture.");

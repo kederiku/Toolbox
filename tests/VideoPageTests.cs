@@ -35,7 +35,9 @@ namespace AtelierPC
                 var formats = (ComboBox)window.FindName("VideoFormat");
                 var codecs = (ComboBox)window.FindName("VideoCodec");
                 var quality = (ComboBox)window.FindName("VideoQuality");
-                Check(formats.SelectedItem.ToString().Contains("MP4") && codecs.SelectedItem.ToString().Contains("H.264")
+                DropConverterFiles((Border)window.FindName("VideoDropZone"), @"C:\Vidéos\Jour 1.mp4", @"C:\Vidéos\Jour 2.mp4");
+                Check(formats.IsVisible && codecs.IsVisible && quality.IsVisible
+                    && formats.SelectedItem.ToString().Contains("MP4") && codecs.SelectedItem.ToString().Contains("H.264")
                     && quality.Text == "Équilibrée", "Les réglages initiaux proposent MP4, H.264 et une qualité équilibrée");
                 var av1 = codecs.Items.Cast<object>().Single(c => c.ToString().Contains("AV1"));
                 codecs.SelectedItem = av1;
@@ -85,6 +87,7 @@ namespace AtelierPC
                 var reading = page.LoadAsync(source);
                 WaitForVideoPage(window, () => reading.IsCompleted);
                 reading.GetAwaiter().GetResult();
+                CheckSingleConverterSource(window, "Video", source);
                 Check(save.IsEnabled && details.Text.Contains("96 × 64") && details.Text.Contains("0:01")
                     && warning.Visibility == Visibility.Visible && warning.Text.Length > 0,
                     "La lecture présente les dimensions, la durée et la perte de pistes avant l’export");
@@ -92,10 +95,12 @@ namespace AtelierPC
                 var saving = page.SaveToAsync(destination, false);
                 Check(!save.IsEnabled && progress.Visibility == Visibility.Visible && !progress.IsIndeterminate
                     && cancel.Visibility == Visibility.Visible, "L’encodage affiche sa progression et permet d’annuler");
+                page.Leave();
                 WaitForVideoPage(window, () => saving.IsCompleted);
                 saving.GetAwaiter().GetResult();
                 Check(File.Exists(destination) && result.Visibility == Visibility.Visible && open.IsEnabled,
-                    "Une conversion réussie propose le dossier de la copie");
+                    "Une conversion continue en quittant l’outil et propose le dossier de la copie");
+                CheckBatchActions(window, "Video", true, false);
                 open.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Check(opened == directory.FullName, "La commande ouvre le dossier où la vidéo a été écrite");
                 var cancelled = page.SaveToAsync(destination, true);
@@ -106,7 +111,7 @@ namespace AtelierPC
                     && progress.Visibility == Visibility.Collapsed && ((TextBlock)window.FindName("VideoStatus")).Text.Contains("annul"),
                     "L’annulation réactive la page et efface le résultat précédent");
                 page.Leave();
-                Check(!save.IsEnabled && warning.Visibility == Visibility.Collapsed, "Quitter la page efface la sélection vidéo");
+                Check(save.IsEnabled, "Quitter la page conserve la sélection vidéo");
                 var rawRead = page.LoadAsync(raw);
                 WaitForVideoPage(window, () => rawRead.IsCompleted);
                 rawRead.GetAwaiter().GetResult();
